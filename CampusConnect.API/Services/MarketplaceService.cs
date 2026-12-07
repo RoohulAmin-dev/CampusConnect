@@ -407,13 +407,9 @@ public sealed class MarketplaceService
             return null;
         }
 
-        var listingIsVisible = await _dbContext.MarketplaceListings
-            .AsNoTracking()
-            .AnyAsync(listing =>
-                listing.ListingID == listingId
-                && listing.SellerUser.UniversityID == universityId.Value
-                && !listing.IsDeleted,
-                cancellationToken);
+        var imageVisibleListingIds = GetImageVisibleListingIds(userId, universityId.Value);
+        var listingIsVisible = await imageVisibleListingIds
+            .AnyAsync(visibleListingId => visibleListingId == listingId, cancellationToken);
 
         if (!listingIsVisible)
         {
@@ -425,8 +421,7 @@ public sealed class MarketplaceService
             .Where(image =>
                 image.ListingID == listingId
                 && image.ImageUrl.StartsWith(ImageStorageKeyPrefix)
-                && image.Listing.SellerUser.UniversityID == universityId.Value
-                && !image.Listing.IsDeleted)
+                && imageVisibleListingIds.Contains(image.ListingID))
             .OrderBy(image => image.DisplayOrder)
             .ThenBy(image => image.ImageID)
             .Select(image => new
@@ -557,13 +552,13 @@ public sealed class MarketplaceService
             return null;
         }
 
+        var imageVisibleListingIds = GetImageVisibleListingIds(userId, universityId.Value);
         var storageKey = await _dbContext.ListingImages
             .AsNoTracking()
             .Where(image =>
                 image.ImageID == imageId
                 && image.ListingID == listingId
-                && image.Listing.SellerUser.UniversityID == universityId.Value
-                && !image.Listing.IsDeleted
+                && imageVisibleListingIds.Contains(image.ListingID)
                 && image.ImageUrl.StartsWith(ImageStorageKeyPrefix))
             .Select(image => image.ImageUrl)
             .SingleOrDefaultAsync(cancellationToken);
@@ -888,6 +883,18 @@ public sealed class MarketplaceService
             .Where(user => user.UserID == userId)
             .Select(user => (long?)user.UniversityID)
             .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    private IQueryable<long> GetImageVisibleListingIds(long userId, long universityId)
+    {
+        return _dbContext.MarketplaceListings
+            .AsNoTracking()
+            .Where(listing =>
+                listing.SellerUser.UniversityID == universityId
+                && !listing.IsDeleted
+                && (listing.SellerUserID == userId
+                    || (listing.ListingStatus == AvailableStatus && listing.Category.IsActive)))
+            .Select(listing => listing.ListingID);
     }
 
     private sealed record MarketplaceImageFormat(string Extension, string ContentType);
