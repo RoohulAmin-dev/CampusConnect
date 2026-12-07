@@ -672,7 +672,7 @@ public sealed class MarketplaceService
 
             if (chunkType.SequenceEqual("IDAT"u8))
             {
-                hasImageData = true;
+                hasImageData = chunkLength > 0;
             }
 
             if (chunkType.SequenceEqual("IEND"u8))
