@@ -146,6 +146,282 @@ public sealed class ProjectsController : ControllerBase
         return Ok(project);
     }
 
+    [HttpPost("{projectId:long}/applications")]
+    [Authorize(Roles = "Student")]
+    [ProducesResponseType(typeof(ProjectApplicationDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ProjectApplicationDto>> SubmitApplication(
+        long projectId,
+        SubmitProjectApplicationRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _projectService.SubmitApplicationAsync(
+            userId,
+            projectId,
+            request,
+            cancellationToken);
+
+        if (result.Error == ProjectApplicationSubmissionError.StudentUnavailable)
+        {
+            return Forbid();
+        }
+
+        if (result.Error == ProjectApplicationSubmissionError.ProjectNotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Error == ProjectApplicationSubmissionError.ProjectUnavailable)
+        {
+            return Conflict(new ProblemDetails
+            {
+                Title = "Project is not accepting applications",
+                Detail = "Applications can only be submitted to Open or InProgress projects."
+            });
+        }
+
+        if (result.Error == ProjectApplicationSubmissionError.OwnProject)
+        {
+            return Conflict(new ProblemDetails
+            {
+                Title = "Cannot apply to your own project"
+            });
+        }
+
+        if (result.Error == ProjectApplicationSubmissionError.DuplicateApplication)
+        {
+            return Conflict(new ProblemDetails
+            {
+                Title = "Application already exists",
+                Detail = "You have already applied to this project."
+            });
+        }
+
+        if (result.Application is null)
+        {
+            return Problem();
+        }
+
+        return StatusCode(StatusCodes.Status201Created, result.Application);
+    }
+
+    [HttpGet("my-applications")]
+    [Authorize(Roles = "Student")]
+    [ProducesResponseType(typeof(IReadOnlyList<ProjectApplicationDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<IReadOnlyList<ProjectApplicationDto>>> GetMyApplications(
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var applications = await _projectService.GetMyApplicationsAsync(userId, cancellationToken);
+        return Ok(applications);
+    }
+
+    [HttpGet("{projectId:long}/applications")]
+    [ProducesResponseType(typeof(IReadOnlyList<ProjectApplicantDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<ProjectApplicantDto>>> GetProjectApplications(
+        long projectId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _projectService.GetProjectApplicationsAsync(
+            userId,
+            projectId,
+            cancellationToken);
+
+        if (result.Error == ProjectApplicationsForProjectError.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Error == ProjectApplicationsForProjectError.NotCreator)
+        {
+            return Forbid();
+        }
+
+        if (result.Applications is null)
+        {
+            return Problem();
+        }
+
+        return Ok(result.Applications);
+    }
+
+    [HttpPatch("{projectId:long}/applications/{applicationId:long}/accept")]
+    [ProducesResponseType(typeof(ProjectApplicationDecisionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ProjectApplicationDecisionDto>> AcceptApplication(
+        long projectId,
+        long applicationId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _projectService.AcceptApplicationAsync(
+            userId,
+            projectId,
+            applicationId,
+            cancellationToken);
+
+        if (result.Error == ProjectApplicationDecisionError.ProjectNotFound
+            || result.Error == ProjectApplicationDecisionError.ApplicationNotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Error == ProjectApplicationDecisionError.NotCreator)
+        {
+            return Forbid();
+        }
+
+        if (result.Error is not null)
+        {
+            return Conflict(new ProblemDetails
+            {
+                Title = result.Error switch
+                {
+                    ProjectApplicationDecisionError.InvalidApplicationState =>
+                        "Application is no longer pending",
+                    ProjectApplicationDecisionError.ProjectUnavailable =>
+                        "Project is not accepting members",
+                    ProjectApplicationDecisionError.TeamCapacityFull =>
+                        "Project team is full",
+                    ProjectApplicationDecisionError.AlreadyMember =>
+                        "Applicant is already a team member",
+                    _ => "Application could not be accepted"
+                }
+            });
+        }
+
+        if (result.Decision is null)
+        {
+            return Problem();
+        }
+
+        return Ok(result.Decision);
+    }
+
+    [HttpPatch("{projectId:long}/applications/{applicationId:long}/reject")]
+    [ProducesResponseType(typeof(ProjectApplicationDecisionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ProjectApplicationDecisionDto>> RejectApplication(
+        long projectId,
+        long applicationId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _projectService.RejectApplicationAsync(
+            userId,
+            projectId,
+            applicationId,
+            cancellationToken);
+
+        if (result.Error == ProjectApplicationDecisionError.ProjectNotFound
+            || result.Error == ProjectApplicationDecisionError.ApplicationNotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Error == ProjectApplicationDecisionError.NotCreator)
+        {
+            return Forbid();
+        }
+
+        if (result.Error is not null)
+        {
+            return Conflict(new ProblemDetails
+            {
+                Title = result.Error == ProjectApplicationDecisionError.InvalidApplicationState
+                    ? "Application is no longer pending"
+                    : "Application could not be rejected"
+            });
+        }
+
+        if (result.Decision is null)
+        {
+            return Problem();
+        }
+
+        return Ok(result.Decision);
+    }
+
+    [HttpGet("{projectId:long}/members")]
+    [ProducesResponseType(typeof(IReadOnlyList<ProjectTeamMemberDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<ProjectTeamMemberDto>>> GetProjectMembers(
+        long projectId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var members = await _projectService.GetProjectMembersAsync(
+            userId,
+            projectId,
+            cancellationToken);
+
+        if (members is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(members);
+    }
+
+    [HttpGet("my-teams")]
+    [Authorize(Roles = "Student")]
+    [ProducesResponseType(typeof(IReadOnlyList<MyProjectTeamDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<IReadOnlyList<MyProjectTeamDto>>> GetMyTeams(
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var teams = await _projectService.GetMyTeamsAsync(userId, cancellationToken);
+        return Ok(teams);
+    }
+
     private bool TryGetUserId(out long userId)
     {
         return long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
