@@ -35,6 +35,7 @@ builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<CommunityService>();
 builder.Services.AddScoped<ComplaintService>();
 builder.Services.AddScoped<MarketplaceService>();
+builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton(jwtSettings);
 builder.Services.AddControllers();
