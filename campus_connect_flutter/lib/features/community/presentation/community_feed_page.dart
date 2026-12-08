@@ -146,6 +146,7 @@ class _CommunityFeedPageState extends State<CommunityFeedPage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: Colors.transparent,
       builder: (context) => _CommunityCommentsSheet(
         communityService: widget.communityService,
         post: post,
@@ -211,8 +212,9 @@ class _CommunityFeedPageState extends State<CommunityFeedPage> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wideLayout = constraints.maxWidth >= 1100;
+        final wideLayout = constraints.maxWidth >= 1000;
         final feed = _buildFeedContent();
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -220,10 +222,10 @@ class _CommunityFeedPageState extends State<CommunityFeedPage> {
               _buildCompactHeader(context)
             else
               _buildWideHeader(context),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             if (_isComposing) ...[
               _buildComposer(context),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
             ],
             if (wideLayout)
               Row(
@@ -236,7 +238,7 @@ class _CommunityFeedPageState extends State<CommunityFeedPage> {
               )
             else ...[
               feed,
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               const _CommunityGuidelines(),
             ],
           ],
@@ -250,12 +252,14 @@ class _CommunityFeedPageState extends State<CommunityFeedPage> {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(child: _buildPageIntro(context)),
-        if (widget.canCreatePost)
+        if (widget.canCreatePost) ...[
+          const SizedBox(width: 12),
           CcButton(
             label: 'Create Post',
             icon: Icons.add,
             onPressed: _isComposing ? null : _openComposer,
           ),
+        ],
         const SizedBox(width: 8),
         _buildRefreshButton(),
       ],
@@ -277,6 +281,7 @@ class _CommunityFeedPageState extends State<CommunityFeedPage> {
                 label: 'Create Post',
                 icon: Icons.add,
                 onPressed: _isComposing ? null : _openComposer,
+                expand: true,
               ),
             _buildRefreshButton(),
           ],
@@ -286,6 +291,7 @@ class _CommunityFeedPageState extends State<CommunityFeedPage> {
   }
 
   Widget _buildPageIntro(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -294,11 +300,13 @@ class _CommunityFeedPageState extends State<CommunityFeedPage> {
           style: Theme.of(context).textTheme.headlineMedium
               ?.copyWith(fontWeight: FontWeight.w700),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(
-          'Recent posts from your ${widget.universityCode} community.',
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          'Discussions, study groups, and announcements across ${widget.universityCode}.',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+            height: 1.5,
+          ),
         ),
       ],
     );
@@ -310,12 +318,17 @@ class _CommunityFeedPageState extends State<CommunityFeedPage> {
       tooltip: 'Refresh community feed',
       onPressed: _isLoading || _isSubmitting ? null : () => _loadFeed(),
       icon: const Icon(Icons.refresh),
+      style: IconButton.styleFrom(
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+        foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
     );
   }
 
   Widget _buildComposer(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return CcCard(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(24),
       child: Form(
         key: _formKey,
         child: Column(
@@ -326,45 +339,46 @@ class _CommunityFeedPageState extends State<CommunityFeedPage> {
                 Expanded(
                   child: Text(
                     'Create a post',
-                    style: Theme.of(context).textTheme.titleLarge,
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
+                const SizedBox(width: 8),
                 IconButton(
                   tooltip: 'Close post composer',
                   onPressed: _isSubmitting
                       ? null
                       : () => setState(() => _isComposing = false),
                   icon: const Icon(Icons.close),
+                  style: IconButton.styleFrom(
+                    backgroundColor: colorScheme.surfaceContainerLow,
+                    foregroundColor: colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              key: const Key('community-post-category'),
-              initialValue: _draftCategory,
-              decoration: const InputDecoration(labelText: 'Category'),
-              items: [
-                for (final category in CommunityPostCategory.values)
-                  DropdownMenuItem(
-                    value: category,
-                    child: Text(CommunityPostCategory.labelFor(category)),
-                  ),
-              ],
-              onChanged: _isSubmitting
-                  ? null
-                  : (category) {
-                      if (category != null) {
-                        setState(() => _draftCategory = category);
-                      }
-                    },
+            const SizedBox(height: 10),
+            Text(
+              'Share an update, question, or announcement with your university community.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                height: 1.5,
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 24),
+            _CategorySelector(
+              selectedCategory: _draftCategory,
+              onCategoryChanged: (category) =>
+                  setState(() => _draftCategory = category),
+              isEnabled: !_isSubmitting,
+            ),
+            const SizedBox(height: 16),
             CcTextField(
               key: const Key('community-post-content'),
               controller: _contentController,
               label: 'What would you like to share?',
-              hint: 'Share an update with your university community...',
-              minLines: 3,
+              hint: 'Write something meaningful for your community...',
+              minLines: 4,
               maxLines: 8,
               maxLength: 3000,
               textInputAction: TextInputAction.newline,
@@ -381,15 +395,24 @@ class _CommunityFeedPageState extends State<CommunityFeedPage> {
               const SizedBox(height: 12),
               CcInlineError(message: _submitError!),
             ],
-            const SizedBox(height: 16),
-            Align(
-              alignment: Alignment.centerRight,
-              child: CcButton(
-                label: 'Publish Post',
-                icon: Icons.send_outlined,
-                isLoading: _isSubmitting,
-                onPressed: _isSubmitting ? null : _createPost,
-              ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: _isSubmitting
+                      ? null
+                      : () => setState(() => _isComposing = false),
+                  child: const Text('Cancel'),
+                ),
+                const SizedBox(width: 12),
+                CcButton(
+                  label: 'Publish Post',
+                  icon: Icons.send_outlined,
+                  isLoading: _isSubmitting,
+                  onPressed: _isSubmitting ? null : _createPost,
+                ),
+              ],
             ),
           ],
         ),
@@ -400,7 +423,7 @@ class _CommunityFeedPageState extends State<CommunityFeedPage> {
   Widget _buildFeedContent() {
     if (_isLoading && _posts.isEmpty) {
       return const SizedBox(
-        height: 240,
+        height: 280,
         child: CcLoadingIndicator(message: 'Loading community posts…'),
       );
     }
@@ -411,30 +434,16 @@ class _CommunityFeedPageState extends State<CommunityFeedPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            _categoryFilterChip(label: 'All Posts', category: null),
-            for (final category in CommunityPostCategory.values)
-              _categoryFilterChip(
-                label: CommunityPostCategory.labelFor(category),
-                category: category,
-              ),
-            Text(
-              '${_posts.length} ${_posts.length == 1 ? 'post' : 'posts'}',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
+        _CategoryFilterChips(
+          selectedCategory: _selectedCategory,
+          onCategorySelected: _selectCategory,
+          postCount: _posts.length,
         ),
         if (_errorMessage != null) ...[
           const SizedBox(height: 12),
           CcInlineError(message: _errorMessage!),
         ],
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         if (_isLoading && _posts.isNotEmpty) const LinearProgressIndicator(),
         if (_posts.isEmpty)
           CcEmptyState(
@@ -456,22 +465,176 @@ class _CommunityFeedPageState extends State<CommunityFeedPage> {
               onOpenComments: () => _openComments(post),
               onReport: () => _reportPost(post),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
           ],
       ],
     );
   }
+}
 
-  Widget _categoryFilterChip({required String label, String? category}) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: _selectedCategory == category,
-      onSelected: (_) => _selectCategory(category),
+class _CategoryFilterChips extends StatelessWidget {
+  const _CategoryFilterChips({
+    required this.selectedCategory,
+    required this.onCategorySelected,
+    required this.postCount,
+  });
+
+  final String? selectedCategory;
+  final ValueChanged<String?> onCategorySelected;
+  final int postCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final categories = [
+      (null, 'All Posts'),
+      (CommunityPostCategory.announcements, CommunityPostCategory.labelFor(CommunityPostCategory.announcements)),
+      (CommunityPostCategory.studyGroups, CommunityPostCategory.labelFor(CommunityPostCategory.studyGroups)),
+      (CommunityPostCategory.campusLife, CommunityPostCategory.labelFor(CommunityPostCategory.campusLife)),
+    ];
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final (category, label) in categories)
+          ChoiceChip(
+            label: Text(label),
+            selected: selectedCategory == category,
+            onSelected: (_) => onCategorySelected(category),
+            backgroundColor: colorScheme.surface,
+            selectedColor: AppColors.indigoContainer,
+            labelStyle: WidgetStateTextStyle.resolveWith((states) {
+              if (states.contains(WidgetState.selected)) {
+                return TextStyle(
+                  color: AppColors.indigo,
+                  fontWeight: FontWeight.w600,
+                );
+              }
+              return TextStyle(
+                color: colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
+              );
+            }),
+            side: BorderSide(color: Theme.of(context).dividerColor),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+            ),
+            elevation: 0,
+            shadowColor: Colors.transparent,
+          ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: Theme.of(context).dividerColor),
+          ),
+          child: Text(
+            '$postCount ${postCount == 1 ? 'post' : 'posts'}',
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _CommunityPostCard extends StatelessWidget {
+class _CategorySelector extends StatelessWidget {
+  const _CategorySelector({
+    required this.selectedCategory,
+    required this.onCategoryChanged,
+    required this.isEnabled,
+  });
+
+  final String selectedCategory;
+  final ValueChanged<String> onCategoryChanged;
+  final bool isEnabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final categories = CommunityPostCategory.values;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Category',
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final category in categories)
+              _CategoryOptionChip(
+                label: CommunityPostCategory.labelFor(category),
+                isSelected: selectedCategory == category,
+                onTap: isEnabled ? () => onCategoryChanged(category) : null,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _CategoryOptionChip extends StatelessWidget {
+  const _CategoryOptionChip({
+    required this.label,
+    required this.isSelected,
+    this.onTap,
+  });
+
+  final String label;
+  final bool isSelected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? AppColors.indigoContainer
+                : colorScheme.surface,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: isSelected ? AppColors.indigo : Theme.of(context).dividerColor,
+              width: isSelected ? 2 : 1,
+            ),
+          ),
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: isSelected ? AppColors.indigo : colorScheme.onSurfaceVariant,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CommunityPostCard extends StatefulWidget {
   const _CommunityPostCard({
     required this.post,
     required this.canInteract,
@@ -489,113 +652,303 @@ class _CommunityPostCard extends StatelessWidget {
   final VoidCallback onReport;
 
   @override
+  State<_CommunityPostCard> createState() => _CommunityPostCardState();
+}
+
+class _CommunityPostCardState extends State<_CommunityPostCard> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
+    final post = widget.post;
     final localDate = post.createdAt.toLocal();
     final formattedDate = MaterialLocalizations.of(context)
         .formatMediumDate(localDate);
     final formattedTime = MaterialLocalizations.of(context)
         .formatTimeOfDay(TimeOfDay.fromDateTime(localDate));
     final title = post.title?.trim();
+    final colorScheme = Theme.of(context).colorScheme;
 
-    return CcCard(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              CcAvatar(name: post.authorName, size: 42),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      post.authorName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '$formattedDate · $formattedTime',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: CcCard(
+        borderColor: _hovered ? AppColors.indigo : Theme.of(context).dividerColor,
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _PostHeader(
+              authorName: post.authorName,
+              formattedDate: formattedDate,
+              formattedTime: formattedTime,
+              category: post.category,
+              canInteract: widget.canInteract,
+              onReport: widget.onReport,
+            ),
+            if (title != null && title.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
                 ),
               ),
-              if (canInteract)
-                PopupMenuButton<String>(
-                  tooltip: 'Post options',
-                  onSelected: (_) => onReport(),
-                  itemBuilder: (context) => const [
-                    PopupMenuItem(value: 'report', child: Text('Report post')),
-                  ],
-                ),
             ],
-          ),
-          if (post.category != null) ...[
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: CcStatusChip(
-                label: CommunityPostCategory.labelFor(post.category!),
-                tone: CcStatusTone.info,
+            const SizedBox(height: 14),
+            SelectableText(
+              post.content,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                height: 1.5,
+                color: colorScheme.onSurface,
               ),
             ),
-          ],
-          if (title != null && title.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Container(
+              height: 1,
+              color: Theme.of(context).dividerColor,
+            ),
             const SizedBox(height: 16),
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700),
+            _PostActions(
+              post: post,
+              canInteract: widget.canInteract,
+              isLiking: widget.isLiking,
+              onLike: widget.onLike,
+              onOpenComments: widget.onOpenComments,
             ),
           ],
-          const SizedBox(height: 12),
-          SelectableText(
-            post.content,
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(height: 1.55, color: AppColors.textMuted),
-          ),
-          const Divider(height: 28),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
+        ),
+      ),
+    );
+  }
+}
+
+class _PostHeader extends StatelessWidget {
+  const _PostHeader({
+    required this.authorName,
+    required this.formattedDate,
+    required this.formattedTime,
+    required this.category,
+    required this.canInteract,
+    required this.onReport,
+  });
+
+  final String authorName;
+  final String formattedDate;
+  final String formattedTime;
+  final String? category;
+  final bool canInteract;
+  final VoidCallback onReport;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CcAvatar(name: authorName, size: 40),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (canInteract)
-                TextButton.icon(
-                  key: Key('like-post-${post.id}'),
-                  onPressed: isLiking ? null : onLike,
-                  icon: isLiking
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Icon(
-                          post.isLikedByCurrentUser
-                              ? Icons.favorite
-                              : Icons.favorite_border,
-                          color: post.isLikedByCurrentUser
-                              ? Theme.of(context).colorScheme.error
-                              : null,
-                        ),
-                  label: Text('Like (${post.likeCount})'),
+              Text(
+                authorName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
-              TextButton.icon(
-                key: Key('comments-post-${post.id}'),
-                onPressed: onOpenComments,
-                icon: const Icon(Icons.mode_comment_outlined),
-                label: Text('Comments (${post.commentCount})'),
+              ),
+              const SizedBox(height: 7),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text(
+                    '$formattedDate · $formattedTime',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (category != null) ...[
+                    const SizedBox(width: 10),
+                    CcStatusChip(
+                      label: CommunityPostCategory.labelFor(category!),
+                      tone: _categoryTone(category!),
+                    ),
+                  ],
+                ],
               ),
             ],
           ),
+        ),
+        if (canInteract)
+          _ReportButton(onReport: onReport),
+      ],
+    );
+  }
+
+  CcStatusTone _categoryTone(String category) {
+    switch (category) {
+      case CommunityPostCategory.announcements:
+        return CcStatusTone.info;
+      case CommunityPostCategory.studyGroups:
+        return CcStatusTone.success;
+      case CommunityPostCategory.campusLife:
+        return CcStatusTone.warning;
+      default:
+        return CcStatusTone.neutral;
+    }
+  }
+}
+
+class _ReportButton extends StatelessWidget {
+  const _ReportButton({required this.onReport});
+
+  final VoidCallback onReport;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<String>(
+      tooltip: 'Post options',
+      onSelected: (_) => onReport(),
+      itemBuilder: (context) => const [
+        PopupMenuItem(value: 'report', child: Text('Report post')),
+      ],
+      icon: Icon(
+        Icons.flag_outlined,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        size: 22,
+      ),
+      iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+  }
+}
+
+class _PostActions extends StatelessWidget {
+  const _PostActions({
+    required this.post,
+    required this.canInteract,
+    required this.isLiking,
+    required this.onLike,
+    required this.onOpenComments,
+  });
+
+  final CommunityPost post;
+  final bool canInteract;
+  final bool isLiking;
+  final VoidCallback onLike;
+  final VoidCallback onOpenComments;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final likeColor = post.isLikedByCurrentUser
+        ? (isDark ? const Color(0xFFFF6B6B) : AppColors.error)
+        : Theme.of(context).colorScheme.onSurfaceVariant;
+
+    return Row(
+      children: [
+        if (canInteract) ...[
+          _ActionButton(
+            buttonKey: Key('like-post-${post.id}'),
+            icon: post.isLikedByCurrentUser ? Icons.favorite : Icons.favorite_border,
+            label: 'Like (${post.likeCount})',
+            color: likeColor,
+            isLoading: isLiking,
+            onPressed: onLike,
+            isActive: post.isLikedByCurrentUser,
+          ),
+          const SizedBox(width: 10),
         ],
+        _ActionButton(
+          buttonKey: Key('comments-post-${post.id}'),
+          icon: Icons.mode_comment_outlined,
+          label: 'Comments (${post.commentCount})',
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          onPressed: onOpenComments,
+        ),
+        const Spacer(),
+        if (!canInteract)
+          Text(
+            'Sign in to interact',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.icon,
+    required this.label,
+    required this.color,
+    this.isLoading = false,
+    this.onPressed,
+    this.isActive = false,
+    this.buttonKey,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final bool isLoading;
+  final VoidCallback? onPressed;
+  final bool isActive;
+  final Key? buttonKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: buttonKey,
+      onTap: isLoading ? null : onPressed,
+      borderRadius: BorderRadius.circular(999),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: isActive
+              ? color.withValues(alpha: 0.10)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+          border: isActive
+              ? Border.all(color: color.withValues(alpha: 0.25))
+              : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isLoading)
+              SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: color,
+                ),
+              )
+            else
+              Icon(
+                icon,
+                size: 18,
+                color: color,
+              ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: color,
+                fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -615,8 +968,7 @@ class _CommunityCommentsSheet extends StatefulWidget {
   final ValueChanged<int> onCommentCountChanged;
 
   @override
-  State<_CommunityCommentsSheet> createState() =>
-      _CommunityCommentsSheetState();
+  State<_CommunityCommentsSheet> createState() => _CommunityCommentsSheetState();
 }
 
 class _CommunityCommentsSheetState extends State<_CommunityCommentsSheet> {
@@ -729,71 +1081,100 @@ class _CommunityCommentsSheetState extends State<_CommunityCommentsSheet> {
     final commentText = _commentController.text.trim();
     final canSubmitComment =
         !_isSubmitting && commentText.isNotEmpty && commentText.length <= 1000;
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
       child: SizedBox(
         height: height,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Comments',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Close comments',
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            Expanded(child: _buildCommentList(context)),
-            if (widget.canComment) ...[
-              const Divider(height: 1),
+        child: Material(
+          color: colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
+                child: Row(
                   children: [
-                    TextField(
-                      key: const Key('community-comment-input'),
-                      controller: _commentController,
-                      maxLength: 1000,
-                      maxLines: 3,
-                      minLines: 1,
-                      decoration: const InputDecoration(
-                        labelText: 'Add a comment',
-                        alignLabelWithHint: true,
-                        border: OutlineInputBorder(),
+                    Expanded(
+                      child: Text(
+                        'Comments',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                      onChanged: (_) => setState(() {}),
                     ),
-                    if (_submitError != null) ...[
-                      const SizedBox(height: 8),
-                      CcInlineError(message: _submitError!),
-                    ],
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: CcButton(
-                        label: 'Comment',
-                        icon: Icons.send_outlined,
-                        isLoading: _isSubmitting,
-                        onPressed: canSubmitComment ? _submitComment : null,
+                    IconButton(
+                      tooltip: 'Close comments',
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
+                      style: IconButton.styleFrom(
+                        backgroundColor: colorScheme.surfaceContainerLow,
                       ),
                     ),
                   ],
                 ),
               ),
+              Container(height: 1, color: Theme.of(context).dividerColor),
+              Expanded(child: _buildCommentList(context)),
+              if (widget.canComment) ...[
+                Container(
+                  height: 1,
+                  color: Theme.of(context).dividerColor,
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        key: const Key('community-comment-input'),
+                        controller: _commentController,
+                        maxLength: 1000,
+                        maxLines: 3,
+                        minLines: 1,
+                        decoration: InputDecoration(
+                          labelText: 'Add a comment',
+                          alignLabelWithHint: true,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: Theme.of(context).dividerColor),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: AppColors.electricIndigo,
+                              width: 2,
+                            ),
+                          ),
+                          filled: true,
+                          fillColor: colorScheme.surfaceContainerLow,
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      if (_submitError != null) ...[
+                        const SizedBox(height: 8),
+                        CcInlineError(message: _submitError!),
+                      ],
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: CcButton(
+                          label: 'Comment',
+                          icon: Icons.send_outlined,
+                          isLoading: _isSubmitting,
+                          onPressed: canSubmitComment ? _submitComment : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -810,8 +1191,32 @@ class _CommunityCommentsSheetState extends State<_CommunityCommentsSheet> {
       );
     }
     if (_comments.isEmpty) {
-      return const Center(
-        child: Text('No comments yet. Start the discussion.'),
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.mode_comment_outlined,
+              size: 48,
+              color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'No comments yet',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Start the discussion by adding a comment.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       );
     }
     final hasError = _errorMessage != null;
@@ -819,7 +1224,7 @@ class _CommunityCommentsSheetState extends State<_CommunityCommentsSheet> {
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: _comments.length + (hasError ? 1 : 0) + (hasLoadMore ? 1 : 0),
-      separatorBuilder: (_, _) => const Divider(height: 20),
+      separatorBuilder: (_, _) => const SizedBox(height: 16),
       itemBuilder: (context, index) {
         if (hasError && index == 0) {
           return CcInlineError(message: _errorMessage!);
@@ -836,36 +1241,63 @@ class _CommunityCommentsSheetState extends State<_CommunityCommentsSheet> {
           );
         }
         final comment = _comments[commentIndex];
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CcAvatar(name: comment.authorName, size: 36),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        return _CommentTile(comment: comment);
+      },
+    );
+  }
+}
+
+class _CommentTile extends StatelessWidget {
+  const _CommentTile({required this.comment});
+
+  final CommunityComment comment;
+
+  @override
+  Widget build(BuildContext context) {
+    final localDate = comment.createdAt.toLocal();
+    final formattedDate = MaterialLocalizations.of(context)
+        .formatMediumDate(localDate);
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CcAvatar(name: comment.authorName, size: 32),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
                   Text(
                     comment.authorName,
-                    style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w600),
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(comment.commentText),
-                  const SizedBox(height: 4),
-                  Text(
-                    MaterialLocalizations.of(context)
-                        .formatMediumDate(comment.createdAt.toLocal()),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      formattedDate,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
-        );
-      },
+              const SizedBox(height: 6),
+              Text(
+                comment.commentText,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  height: 1.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -928,17 +1360,95 @@ class _CommunityGuidelines extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Community Guidelines',
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.indigoContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.gavel_outlined,
+                  size: 20,
+                  color: AppColors.indigo,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Community Guidelines',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(
-            'Keep discussions respectful and relevant to your university community.',
+            'Keep discussions respectful and relevant to your university community. '
+            'Use the flag icon to report inappropriate posts for moderation.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               height: 1.55,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Theme.of(context).dividerColor),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Remember',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _GuidelineItem('Be respectful and constructive'),
+                _GuidelineItem('Stay on topic for your university'),
+                _GuidelineItem('No spam, harassment, or inappropriate content'),
+                _GuidelineItem('Report violations using the flag icon'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GuidelineItem extends StatelessWidget {
+  const _GuidelineItem(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.check_circle_outline,
+            size: 16,
+            color: AppColors.teal,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                height: 1.5,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ],

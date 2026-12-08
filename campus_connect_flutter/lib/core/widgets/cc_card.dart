@@ -4,12 +4,14 @@ class CcCard extends StatelessWidget {
   const CcCard({
     required this.child,
     this.padding = const EdgeInsets.all(24),
+    this.borderColor,
     this.onTap,
     super.key,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final Color? borderColor;
   final VoidCallback? onTap;
 
   @override
@@ -17,7 +19,7 @@ class CcCard extends StatelessWidget {
     final decoration = BoxDecoration(
       color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: Theme.of(context).dividerColor),
+      border: Border.all(color: borderColor ?? Theme.of(context).dividerColor),
       boxShadow: Theme.of(context).brightness == Brightness.dark
           ? null
           : const [
