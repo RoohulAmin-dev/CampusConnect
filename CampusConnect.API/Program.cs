@@ -12,10 +12,19 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
-var builder = WebApplication.CreateBuilder(args);
+var provisionAdministrator = args.Contains("--provision-admin", StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(
+    args.Where(argument => argument != "--provision-admin").ToArray());
 
 var connectionString = builder.Configuration.GetConnectionString("CampusConnectDb")
     ?? throw new InvalidOperationException("Connection string 'CampusConnectDb' was not found.");
+
+if (provisionAdministrator)
+{
+    await AdministratorProvisioner.ProvisionAsync(connectionString, builder.Configuration);
+    return;
+}
+
 var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>()
     ?? throw new InvalidOperationException("JWT settings were not found.");
 
@@ -36,9 +45,23 @@ builder.Services.AddScoped<CommunityService>();
 builder.Services.AddScoped<ComplaintService>();
 builder.Services.AddScoped<MarketplaceService>();
 builder.Services.AddScoped<ProjectService>();
+builder.Services.AddScoped<AdministratorApprovalService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton(jwtSettings);
 builder.Services.AddControllers();
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy("FlutterDevelopment", policy =>
+        {
+            policy
+                .WithOrigins("http://localhost:5001")
+                .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+                .WithHeaders("Authorization", "Content-Type");
+        });
+    });
+}
 builder.Services.AddAuthorization();
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -110,6 +133,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseRouting();
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors("FlutterDevelopment");
+}
 app.UseAuthentication();
 app.UseAuthorization();
 

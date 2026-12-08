@@ -1,0 +1,380 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/network/api_client.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/cc_button.dart';
+import '../../../core/widgets/cc_card.dart';
+import '../../../core/widgets/cc_feedback.dart';
+import '../../../core/widgets/cc_status_chip.dart';
+import '../../../core/widgets/cc_text_field.dart';
+import 'session_controller.dart';
+
+class RegisterScreen extends StatefulWidget {
+  const RegisterScreen({required this.session, super.key});
+
+  final SessionController session;
+
+  @override
+  State<RegisterScreen> createState() => _RegisterScreenState();
+}
+
+class _RegisterScreenState extends State<RegisterScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _universityCode = TextEditingController();
+  final _registrationNo = TextEditingController();
+  final _fullName = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _isSubmitting = false;
+  bool _obscurePassword = true;
+  String? _errorMessage;
+  String? _successMessage;
+  String? _accountStatus;
+
+  @override
+  void dispose() {
+    _universityCode.dispose();
+    _registrationNo.dispose();
+    _fullName.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _register() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+      _successMessage = null;
+      _accountStatus = null;
+    });
+
+    try {
+      final result = await widget.session.register(
+        universityCode: _universityCode.text,
+        registrationNo: _registrationNo.text,
+        fullName: _fullName.text,
+        email: _email.text,
+        password: _password.text,
+      );
+      if (!mounted) return;
+      setState(() {
+        _successMessage = result.message;
+        _accountStatus = result.accountStatus;
+      });
+    } on ApiException catch (exception) {
+      if (mounted) setState(() => _errorMessage = exception.message);
+    } on FormatException catch (exception) {
+      if (mounted) setState(() => _errorMessage = exception.message);
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_successMessage != null && _accountStatus?.toLowerCase() == 'pending') {
+      return _PendingApprovalConfirmation();
+    }
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Back to sign in',
+                        onPressed: () => context.go('/auth/login'),
+                        icon: const Icon(Icons.arrow_back),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: AppColors.electricIndigo,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: const Icon(
+                          Icons.hub_outlined,
+                          color: Colors.white,
+                          size: 21,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        'CampusConnect',
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 32),
+                  Text(
+                    'Create your student account',
+                    style: Theme.of(context).textTheme.headlineLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Use your university details to join your campus community.',
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  CcCard(
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          CcTextField(
+                            controller: _universityCode,
+                            label: 'University code',
+                            textCapitalization: TextCapitalization.characters,
+                            prefixIcon: Icons.account_balance_outlined,
+                            textInputAction: TextInputAction.next,
+                            validator: (value) => _required(
+                              value,
+                              'Enter your university code.',
+                              maxLength: 30,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          CcTextField(
+                            controller: _registrationNo,
+                            label: 'Registration number',
+                            prefixIcon: Icons.badge_outlined,
+                            textInputAction: TextInputAction.next,
+                            validator: (value) => _required(
+                              value,
+                              'Enter your registration number.',
+                              maxLength: 40,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          CcTextField(
+                            controller: _fullName,
+                            label: 'Full name',
+                            textCapitalization: TextCapitalization.words,
+                            prefixIcon: Icons.person_outline,
+                            textInputAction: TextInputAction.next,
+                            validator: (value) => _required(
+                              value,
+                              'Enter your full name.',
+                              maxLength: 120,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          CcTextField(
+                            controller: _email,
+                            label: 'University email',
+                            keyboardType: TextInputType.emailAddress,
+                            autofillHints: const [AutofillHints.email],
+                            prefixIcon: Icons.mail_outline,
+                            textInputAction: TextInputAction.next,
+                            validator: _validateEmail,
+                          ),
+                          const SizedBox(height: 16),
+                          CcTextField(
+                            controller: _password,
+                            label: 'Password',
+                            obscureText: _obscurePassword,
+                            autofillHints: const [AutofillHints.newPassword],
+                            prefixIcon: Icons.lock_outline,
+                            textInputAction: TextInputAction.done,
+                            suffixIcon: IconButton(
+                              tooltip: _obscurePassword
+                                  ? 'Show password'
+                                  : 'Hide password',
+                              onPressed: () => setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              ),
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                            ),
+                            validator: (value) {
+                              final requiredError = _required(
+                                value,
+                                'Create a password.',
+                                maxLength: 128,
+                              );
+                              if (requiredError != null) return requiredError;
+                              if (value!.length < 8) {
+                                return 'Use at least 8 characters.';
+                              }
+                              return null;
+                            },
+                          ),
+                          if (_errorMessage != null) ...[
+                            const SizedBox(height: 8),
+                            CcInlineError(message: _errorMessage!),
+                          ],
+                          if (_successMessage != null) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: AppColors.successContainer,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (_accountStatus != null)
+                                    CcStatusChip(
+                                      label: _accountStatus!,
+                                      tone: CcStatusTone.warning,
+                                    ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    _successMessage!,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 18),
+                          CcButton(
+                            label: 'Create student account',
+                            onPressed: _register,
+                            isLoading: _isSubmitting,
+                            icon: Icons.arrow_forward,
+                            expand: true,
+                          ),
+                          if (_successMessage != null) ...[
+                            const SizedBox(height: 10),
+                            CcButton(
+                              label: 'Go to sign in',
+                              style: CcButtonStyle.secondary,
+                              onPressed: () => context.go('/auth/login'),
+                              expand: true,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'New accounts require university administrator approval before sign-in.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PendingApprovalConfirmation extends StatelessWidget {
+  const _PendingApprovalConfirmation();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: CcCard(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 68,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        color: AppColors.successContainer,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Icon(
+                        Icons.mark_email_read_outlined,
+                        color: AppColors.tealInk,
+                        size: 34,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    const CcStatusChip(
+                      label: 'Pending approval',
+                      tone: CcStatusTone.warning,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Your registration has been submitted successfully.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'An administrator must approve your account before you can log in. Please return after your registration has been reviewed.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 26),
+                    CcButton(
+                      label: 'Return to Login',
+                      icon: Icons.login,
+                      expand: true,
+                      onPressed: () => context.go('/auth/login'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String? _required(String? value, String message, {required int maxLength}) {
+  final trimmed = value?.trim() ?? '';
+  if (trimmed.isEmpty) return message;
+  if (trimmed.length > maxLength) {
+    return 'Must be $maxLength characters or fewer.';
+  }
+  return null;
+}
+
+String? _validateEmail(String? value) {
+  final requiredError = _required(
+    value,
+    'Enter your university email.',
+    maxLength: 150,
+  );
+  if (requiredError != null) return requiredError;
+  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value!.trim())) {
+    return 'Enter a valid email address.';
+  }
+  return null;
+}

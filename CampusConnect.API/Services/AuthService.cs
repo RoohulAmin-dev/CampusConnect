@@ -25,12 +25,25 @@ public sealed record RegistrationResult(
     RegistrationStatus Status,
     RegistrationResponse? Response = null);
 
+public enum LoginFailure
+{
+    InvalidCredentials,
+    PendingApproval,
+    Rejected
+}
+
+public sealed record LoginResult(
+    LoginResponse? Response,
+    LoginFailure? Failure);
+
 public sealed class AuthService
 {
     private const string StudentRoleName = "Student";
     private const string DepartmentRepresentativeRoleName = "DepartmentRepresentative";
+    private const string AdministratorRoleName = "Administrator";
     private const string PendingStatus = "Pending";
     private const string ApprovedStatus = "Approved";
+    private const string RejectedStatus = "Rejected";
 
     private readonly CampusConnectDbContext _dbContext;
     private readonly IPasswordHasher<User> _passwordHasher;
@@ -134,7 +147,7 @@ public sealed class AuthService
                 "Registration submitted. An administrator must approve the account before login."));
     }
 
-    public async Task<LoginResponse?> LoginAsync(
+    public async Task<LoginResult> LoginAsync(
         LoginRequest request,
         CancellationToken cancellationToken)
     {
@@ -153,7 +166,7 @@ public sealed class AuthService
 
         if (user is null)
         {
-            return null;
+            return new LoginResult(null, LoginFailure.InvalidCredentials);
         }
 
         var passwordVerification = _passwordHasher.VerifyHashedPassword(
@@ -161,21 +174,36 @@ public sealed class AuthService
             user.PasswordHash,
             request.Password);
 
+        if (passwordVerification == PasswordVerificationResult.Failed)
+        {
+            return new LoginResult(null, LoginFailure.InvalidCredentials);
+        }
+
+        if (string.Equals(user.AccountStatus, PendingStatus, StringComparison.OrdinalIgnoreCase))
+        {
+            return new LoginResult(null, LoginFailure.PendingApproval);
+        }
+
+        if (string.Equals(user.AccountStatus, RejectedStatus, StringComparison.OrdinalIgnoreCase))
+        {
+            return new LoginResult(null, LoginFailure.Rejected);
+        }
+
         var roles = user.UserRoleUsers
             .Select(userRole => userRole.Role.RoleName)
             .Distinct(StringComparer.Ordinal)
             .ToArray();
 
-        if (passwordVerification == PasswordVerificationResult.Failed
-            || !user.IsActive
+        if (!user.IsActive
             || !string.Equals(user.AccountStatus, ApprovedStatus, StringComparison.OrdinalIgnoreCase)
             || (!roles.Contains(StudentRoleName, StringComparer.Ordinal)
-                && !roles.Contains(DepartmentRepresentativeRoleName, StringComparer.Ordinal)))
+                && !roles.Contains(DepartmentRepresentativeRoleName, StringComparer.Ordinal)
+                && !roles.Contains(AdministratorRoleName, StringComparer.Ordinal)))
         {
-            return null;
+            return new LoginResult(null, LoginFailure.InvalidCredentials);
         }
 
-        return CreateLoginResponse(user, roles);
+        return new LoginResult(CreateLoginResponse(user, roles), null);
     }
 
     private LoginResponse CreateLoginResponse(User user, IReadOnlyList<string> roles)

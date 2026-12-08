@@ -52,8 +52,26 @@ public sealed class AuthController : ControllerBase
         LoginRequest request,
         CancellationToken cancellationToken)
     {
-        var response = await _authService.LoginAsync(request, cancellationToken);
-        return response is null ? Unauthorized(new { message = "Invalid credentials or account not approved." })
-            : Ok(response);
+        var result = await _authService.LoginAsync(request, cancellationToken);
+        if (result.Response is not null)
+        {
+            return Ok(result.Response);
+        }
+
+        return result.Failure switch
+        {
+            LoginFailure.PendingApproval => Unauthorized(new
+            {
+                message = "Your registration is awaiting administrator approval."
+            }),
+            LoginFailure.Rejected => Unauthorized(new
+            {
+                message = "Your registration was rejected. Please contact your university administrator."
+            }),
+            _ => Unauthorized(new
+            {
+                message = "Invalid university code, email, or password."
+            })
+        };
     }
 }

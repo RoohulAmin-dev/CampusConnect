@@ -1,0 +1,438 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProjectMates — CampusConnect</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'midnight-blue': '#101827',
+        'electric-indigo': '#536DFE',
+        'teal': '#18B6A4',
+        'cloud': '#F4F6FA',
+        'indigo-tint': '#F0EFFF',
+        'indigo-ink': '#000F5C',
+        'teal-tint': '#E6FAF7',
+        'teal-ink': '#003731',
+        'sidebar-surface': '#101827',
+        'on-sidebar-surface': '#F4F6FA',
+        'sidebar-muted': '#94A3B8',
+        'sidebar-divider': '#1E293B',
+        'sidebar-hover': '#1E293B',
+        'light-primary': '#314DDF',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#F0EFFF',
+        'light-on-primary-container': '#000F5C',
+        'light-secondary': '#006B5F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E6FAF7',
+        'light-on-secondary-container': '#00201C',
+        'light-surface': '#F4F6FA',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EDF0F7',
+        'light-surface-container': '#E4E8F1',
+        'light-on-surface': '#101827',
+        'light-on-surface-variant': '#3F4758',
+        'light-outline': '#6F778A',
+        'light-outline-variant': '#DCE1EC',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEA',
+        'light-on-error-container': '#410002',
+        'light-warning': '#904D00',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFEDE3',
+        'light-on-warning-container': '#2F1500',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Mulish:wght@600;700;800&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-midnight-blue/50 z-30 hidden lg:hidden" aria-hidden="true"></div>
+
+    <!-- Fixed Left Sidebar -->
+    <aside id="campus-sidebar" class="fixed inset-y-0 left-0 z-40 w-64 min-h-[1024px] bg-sidebar-surface text-on-sidebar-surface flex flex-col justify-between border-r border-sidebar-divider -translate-x-full lg:translate-x-0 transition-transform duration-surface-enter ease-surface-enter" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-6 p-5">
+        <a href="#overview" class="flex items-center gap-3 px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-indigo">
+          <div class="w-9 h-9 rounded-md bg-electric-indigo flex items-center justify-center shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="7" cy="7" r="3" fill="#FFFFFF"></circle>
+              <circle cx="17" cy="7" r="3" fill="#18B6A4"></circle>
+              <circle cx="12" cy="17" r="3" fill="#FFFFFF"></circle>
+              <path d="M9.5 8.5L11 14.5M14.5 8.5L13 14.5M10 7H14" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div class="flex flex-col min-w-0">
+            <span class="font-headline text-title-lg text-on-sidebar-surface tracking-tight" data-design-text-token="title-lg">CampusConnect</span>
+            <span class="font-body text-body-sm text-sidebar-muted" data-design-text-token="body-sm">NU-NOW · Nowshera</span>
+          </div>
+        </a>
+
+        <nav aria-label="Main navigation" class="flex flex-col gap-1.5">
+          <a href="#home" class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg">Home</span>
+          </a>
+          <a href="#community" class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">forum</span>
+            <span data-design-text-token="label-lg">Community</span>
+          </a>
+          <a href="#complaints" class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-md text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">report_problem</span>
+              <span data-design-text-token="label-lg">Complaints</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md tabular-nums">
+              <span data-design-text-token="label-md">2</span>
+            </span>
+          </a>
+          <a href="#marketplace" class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">storefront</span>
+            <span data-design-text-token="label-lg">Marketplace</span>
+          </a>
+          <a href="#projectmates" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">groups</span>
+            <span data-design-text-token="label-lg">ProjectMates</span>
+          </a>
+
+          <div class="my-3 border-t border-sidebar-divider" role="separator"></div>
+
+          <a href="#profile" class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span>
+            <span data-design-text-token="label-lg">My Profile</span>
+          </a>
+          <a href="#settings" class="flex items-center gap-3 px-3 py-2.5 rounded-md text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-lg">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-sidebar-divider">
+        <a href="#profile" class="flex items-center gap-3 p-2 rounded-md hover:bg-sidebar-hover transition-colors duration-state-change ease-state-change">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBtdIp5yCfQiC5IU3_fTvhiPRCfEbExEeTzgRrox7GKRlwrNrjxozIriJbd9WxTUGREoga6OUwLNfKkNFv4msxO-IrcqD6_RFpVaICGR2jLGdFiEDOfKC9pjl0vqcTMWlR0mRphuk0jjpiJtLjh-T57o_4bpfSNy6XuR9HVpmmN9_D6I6B8DFaBGojea33rKVA54KVGRv81pcxsTOU8oTRbTGfUSJHT-wFBsfB7oJ3ySRIPpe2r" alt="Ahmed Al-Mansoor" class="w-10 h-10 rounded-full object-cover shrink-0 border border-sidebar-divider">
+          <div class="flex flex-col min-w-0 flex-1">
+            <span class="font-title text-title-sm text-on-sidebar-surface truncate" data-design-text-token="title-sm">Ahmed Al-Mansoor</span>
+            <span class="font-body text-body-sm text-sidebar-muted truncate" data-design-text-token="body-sm">B.Sc. Computer Science</span>
+          </div>
+          <span class="material-symbols-outlined text-sidebar-muted text-title-md shrink-0" aria-hidden="true">unfold_more</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Wrapper -->
+    <div class="flex-1 flex flex-col min-w-0 lg:pl-64">
+
+      <!-- Top Header -->
+      <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-6 lg:px-8 h-18 flex items-center justify-between gap-4 py-3.5">
+        <div class="flex items-center gap-3">
+          <button id="mobile-menu-btn" type="button" aria-label="Open navigation menu" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-md border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+          </button>
+          <h1 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">ProjectMates</h1>
+        </div>
+
+        <div class="flex items-center gap-3 sm:gap-4 flex-1 justify-end max-w-2xl">
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative hidden sm:flex items-center w-full max-w-sm">
+            <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Search your campus</span>
+            <span aria-hidden="true" class="material-symbols-outlined absolute left-3.5 text-light-on-surface-variant text-title-lg pointer-events-none">search</span>
+            <input type="search" placeholder="Search your campus..." class="w-full pl-10 pr-4 py-2 rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-md placeholder:text-light-on-surface-variant focus:bg-light-surface-container-lowest focus:outline-none focus:border-electric-indigo focus:ring-2 focus:ring-indigo-tint">
+          </label>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications (3 unread)" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-indigo shrink-0">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications</span>
+            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-hidden="true" class="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-electric-indigo"></span>
+          </button>
+
+          <button type="button" aria-label="Open student profile menu" class="inline-flex items-center gap-2.5 pl-1 pr-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-indigo shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBtdIp5yCfQiC5IU3_fTvhiPRCfEbExEeTzgRrox7GKRlwrNrjxozIriJbd9WxTUGREoga6OUwLNfKkNFv4msxO-IrcqD6_RFpVaICGR2jLGdFiEDOfKC9pjl0vqcTMWlR0mRphuk0jjpiJtLjh-T57o_4bpfSNy6XuR9HVpmmN9_D6I6B8DFaBGojea33rKVA54KVGRv81pcxsTOU8oTRbTGfUSJHT-wFBsfB7oJ3ySRIPpe2r" alt="Ahmed" class="w-8 h-8 rounded-full object-cover">
+            <span class="hidden md:inline font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Ahmed</span>
+            <span class="material-symbols-outlined text-light-on-surface-variant text-title-md" aria-hidden="true">expand_more</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-6 lg:p-8 max-w-7xl w-full mx-auto flex flex-col gap-6">
+
+        <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <h2 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Project Discovery</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Find collaborators by required skills, project type, and open team capacity at Northern University, Nowshera.</p>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-4 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low">
+              <span data-design-text-token="label-lg">My Teams</span>
+            </button>
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-indigo-ink">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Create Project</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Predefined Project Type & Status Filters -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4 shadow-sm flex flex-wrap items-center gap-4">
+          <label class="flex items-center gap-2">
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Project Type</span>
+            <select aria-label="Filter by project type" class="rounded-md border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-body text-body-md py-1.5 pl-3 pr-8 focus:border-electric-indigo focus:ring-electric-indigo">
+              <option value="All">All Types</option>
+              <option value="Academic">Academic</option>
+              <option value="Personal">Personal</option>
+              <option value="Research">Research</option>
+              <option value="Startup">Startup</option>
+            </select>
+          </label>
+          <label class="flex items-center gap-2">
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Status</span>
+            <select aria-label="Filter by project status" class="rounded-md border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-body text-body-md py-1.5 pl-3 pr-8 focus:border-electric-indigo focus:ring-electric-indigo">
+              <option value="All">All Statuses</option>
+              <option value="Open">Open</option>
+              <option value="InProgress">InProgress</option>
+              <option value="Completed">Completed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </label>
+        </section>
+
+        <!-- Projects Grid -->
+        <section aria-label="University projects" class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+
+          <!-- Project 1 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 shadow-sm flex flex-col justify-between gap-5">
+            <div class="flex flex-col gap-4">
+              <header class="flex items-center justify-between gap-2">
+                <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md">
+                  <span data-design-text-token="label-md">Academic</span>
+                </span>
+                <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">
+                  <span data-design-text-token="label-md">Open</span>
+                </span>
+              </header>
+              <div class="flex flex-col gap-1.5">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Campus Sustainability Energy Tracker</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Building a real-time dorm energy dashboard for the Winter Hackathon. Hardware sensors are ready; seeking frontend and UI collaborators.</p>
+              </div>
+              <div class="flex flex-col gap-2">
+                <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Required Skills</span>
+                <div class="flex flex-wrap gap-2">
+                  <span class="px-2.5 py-1 rounded-md bg-light-surface-container-low text-light-on-surface font-label text-label-md" data-design-text-token="label-md">Flutter</span>
+                  <span class="px-2.5 py-1 rounded-md bg-light-surface-container-low text-light-on-surface font-label text-label-md" data-design-text-token="label-md">UI/UX Design</span>
+                  <span class="px-2.5 py-1 rounded-md bg-light-surface-container-low text-light-on-surface font-label text-label-md" data-design-text-token="label-md">REST APIs</span>
+                </div>
+              </div>
+            </div>
+            <footer class="pt-4 border-t border-light-outline-variant flex items-center justify-between gap-4">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBgrvl0p_c5ob9Sn61jv6gOrW-M-3u1j8clKHyywk_qNKdLQO5BwHpDMqgyoUxTauypnWHgUkQDlHpAVPViO2eZG0POTk2etoXIpRQEe6UnwyoNb5EDOcyIJWPZasRkltec1n3kH0YmNqrH-GIfD7BesoIHQdTtj2HsDSUu7v-S7rrn_5MJxQ02Y9Miz6NVMKPHCQ5MVQ4vwLbLZjdba0IB0JTo_Rx1tAhepjFcQWL4wzLJrKl0vg" alt="Marcus Vance" class="w-8 h-8 rounded-full object-cover shrink-0">
+                <div class="flex flex-col min-w-0">
+                  <span class="font-title text-title-sm text-light-on-surface truncate" data-design-text-token="title-sm">Marcus Vance · Owner</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">2 / 4 Members</span>
+                </div>
+              </div>
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center px-4 py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:bg-indigo-ink transition-colors duration-state-change shrink-0">
+                <span data-design-text-token="label-md">Apply to Join</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- Project 2 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 shadow-sm flex flex-col justify-between gap-5">
+            <div class="flex flex-col gap-4">
+              <header class="flex items-center justify-between gap-2">
+                <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md">
+                  <span data-design-text-token="label-md">Research</span>
+                </span>
+                <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">
+                  <span data-design-text-token="label-md">Open</span>
+                </span>
+              </header>
+              <div class="flex flex-col gap-1.5">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Pashto Optical Character Recognition Dataset</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Collecting and annotating handwritten academic notes for a CS department NLP paper. Looking for ML and data annotation teammates.</p>
+              </div>
+              <div class="flex flex-col gap-2">
+                <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Required Skills</span>
+                <div class="flex flex-wrap gap-2">
+                  <span class="px-2.5 py-1 rounded-md bg-light-surface-container-low text-light-on-surface font-label text-label-md" data-design-text-token="label-md">Python</span>
+                  <span class="px-2.5 py-1 rounded-md bg-light-surface-container-low text-light-on-surface font-label text-label-md" data-design-text-token="label-md">PyTorch</span>
+                  <span class="px-2.5 py-1 rounded-md bg-light-surface-container-low text-light-on-surface font-label text-label-md" data-design-text-token="label-md">Data Labeling</span>
+                </div>
+              </div>
+            </div>
+            <footer class="pt-4 border-t border-light-outline-variant flex items-center justify-between gap-4">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDoMwBPL1jDLprWsfXj7mBnoBKptTppmZ5UmZ1mAlh80_OPWz8FIRlaxMbnScgSq1BCJy8ojN0eGa5-KFBF3AvQ3JKGbOYTilGfaYif0Q0B3v8J4EfuvC9UGtLcT1DwkLL3PfZWPwDji9Q2f2QX5ysHaTp9efOqzk7G4ObEpA4mpn5KKsYTmIZMTixa6ccrCDpaOGEg61MCuIanCKKQY2WHvPc1DiK5vS34X4bbk8-MINYaES58" alt="Sarah Jenkins" class="w-8 h-8 rounded-full object-cover shrink-0">
+                <div class="flex flex-col min-w-0">
+                  <span class="font-title text-title-sm text-light-on-surface truncate" data-design-text-token="title-sm">Sarah Jenkins · Owner</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">3 / 5 Members</span>
+                </div>
+              </div>
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center px-4 py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:bg-indigo-ink transition-colors duration-state-change shrink-0">
+                <span data-design-text-token="label-md">Apply to Join</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- Project 3 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 shadow-sm flex flex-col justify-between gap-5">
+            <div class="flex flex-col gap-4">
+              <header class="flex items-center justify-between gap-2">
+                <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md">
+                  <span data-design-text-token="label-md">Startup</span>
+                </span>
+                <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-warning-container text-light-on-warning-container font-label text-label-md">
+                  <span data-design-text-token="label-md">InProgress</span>
+                </span>
+              </header>
+              <div class="flex flex-col gap-1.5">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Nowshera Campus Carpool Coordinator</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Route matching for students commuting between Peshawar, Nowshera, and Mardan. Team capacity is currently full.</p>
+              </div>
+              <div class="flex flex-col gap-2">
+                <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Required Skills</span>
+                <div class="flex flex-wrap gap-2">
+                  <span class="px-2.5 py-1 rounded-md bg-light-surface-container-low text-light-on-surface font-label text-label-md" data-design-text-token="label-md">.NET 10</span>
+                  <span class="px-2.5 py-1 rounded-md bg-light-surface-container-low text-light-on-surface font-label text-label-md" data-design-text-token="label-md">SQL Server</span>
+                </div>
+              </div>
+            </div>
+            <footer class="pt-4 border-t border-light-outline-variant flex items-center justify-between gap-4">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBtdIp5yCfQiC5IU3_fTvhiPRCfEbExEeTzgRrox7GKRlwrNrjxozIriJbd9WxTUGREoga6OUwLNfKkNFv4msxO-IrcqD6_RFpVaICGR2jLGdFiEDOfKC9pjl0vqcTMWlR0mRphuk0jjpiJtLjh-T57o_4bpfSNy6XuR9HVpmmN9_D6I6B8DFaBGojea33rKVA54KVGRv81pcxsTOU8oTRbTGfUSJHT-wFBsfB7oJ3ySRIPpe2r" alt="Ahmed Al-Mansoor" class="w-8 h-8 rounded-full object-cover shrink-0">
+                <div class="flex flex-col min-w-0">
+                  <span class="font-title text-title-sm text-light-on-surface truncate" data-design-text-token="title-sm">Ahmed Al-Mansoor · Owner</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">4 / 4 Members (Full)</span>
+                </div>
+              </div>
+              <a href="#project-details" class="font-label text-label-md text-light-primary hover:underline shrink-0" data-design-text-token="label-md">View details</a>
+            </footer>
+          </article>
+
+          <!-- Project 4 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 shadow-sm flex flex-col justify-between gap-5">
+            <div class="flex flex-col gap-4">
+              <header class="flex items-center justify-between gap-2">
+                <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md">
+                  <span data-design-text-token="label-md">Personal</span>
+                </span>
+                <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">
+                  <span data-design-text-token="label-md">Open</span>
+                </span>
+              </header>
+              <div class="flex flex-col gap-1.5">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Interactive Circuit Simulator for EE 201</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Visualizing Kirchhoff&#39;s laws and RC transient curves for sophomore electrical engineering students.</p>
+              </div>
+              <div class="flex flex-col gap-2">
+                <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Required Skills</span>
+                <div class="flex flex-wrap gap-2">
+                  <span class="px-2.5 py-1 rounded-md bg-light-surface-container-low text-light-on-surface font-label text-label-md" data-design-text-token="label-md">TypeScript</span>
+                  <span class="px-2.5 py-1 rounded-md bg-light-surface-container-low text-light-on-surface font-label text-label-md" data-design-text-token="label-md">Canvas 2D</span>
+                </div>
+              </div>
+            </div>
+            <footer class="pt-4 border-t border-light-outline-variant flex items-center justify-between gap-4">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBs6RnpIdpWrLWFCfTVTSp4GZXVF8xUHSUONG3zB8yUQUanoAKqfJq-iTK_6k0etAhHWPR9f1gte0bcYZsQd7s428STFaTzLArfrvY9UyXb96zCrIhlZ-53754RDdMnINV445Y_8wku5fnXkaX4ONJIMjFILkEiaL9Cq4WN7Y1wILdUfkdUeCLBA8F7e2SApyyuEcrasbe5SYBjXwA5aozyuqYXfvyLmjIo9oAnpFWN3I1P4vXI" alt="Priya Nair" class="w-8 h-8 rounded-full object-cover shrink-0">
+                <div class="flex flex-col min-w-0">
+                  <span class="font-title text-title-sm text-light-on-surface truncate" data-design-text-token="title-sm">Priya Nair · Owner</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">1 / 3 Members</span>
+                </div>
+              </div>
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center px-4 py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:bg-indigo-ink transition-colors duration-state-change shrink-0">
+                <span data-design-text-token="label-md">Apply to Join</span>
+              </button>
+            </footer>
+          </article>
+
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var menuBtn = document.getElementById('mobile-menu-btn');
+      var sidebar = document.getElementById('campus-sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      function toggleSidebar(open) {
+        if (!sidebar || !backdrop) return;
+        if (open) { sidebar.classList.remove('-translate-x-full'); backdrop.classList.remove('hidden'); }
+        else { sidebar.classList.add('-translate-x-full'); backdrop.classList.add('hidden'); }
+      }
+      if (menuBtn) menuBtn.addEventListener('click', function () { toggleSidebar(sidebar && sidebar.classList.contains('-translate-x-full')); });
+      if (backdrop) backdrop.addEventListener('click', function () { toggleSidebar(false); });
+    })();
+  </script>
+
+
+</body></html>
