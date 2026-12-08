@@ -7,6 +7,10 @@ public partial class CampusConnectDbContext
 {
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Post>()
+            .Property(post => post.Category)
+            .HasMaxLength(20);
+
         // The database keeps its composite constraint; EF maps this navigation by UserID so DepartmentID stays nullable.
         modelBuilder.Entity<Complaint>()
             .HasOne(complaint => complaint.UserNavigation)

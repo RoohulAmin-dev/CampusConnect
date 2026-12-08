@@ -54,10 +54,7 @@ class ApiClient {
     return _decodeList(response);
   }
 
-  Future<Uint8List> getBytes(
-    String path, {
-    bool authenticated = false,
-  }) async {
+  Future<Uint8List> getBytes(String path, {bool authenticated = false}) async {
     final response = await _send(
       path,
       method: 'GET',
@@ -94,6 +91,32 @@ class ApiClient {
     return _decodeObject(response);
   }
 
+  Future<Map<String, dynamic>> put(
+    String path, {
+    Map<String, Object?>? body,
+    bool authenticated = false,
+  }) async {
+    final response = await _send(
+      path,
+      method: 'PUT',
+      body: body,
+      authenticated: authenticated,
+    );
+    return _decodeObject(response);
+  }
+
+  Future<Map<String, dynamic>> delete(
+    String path, {
+    bool authenticated = false,
+  }) async {
+    final response = await _send(
+      path,
+      method: 'DELETE',
+      authenticated: authenticated,
+    );
+    return _decodeObject(response);
+  }
+
   Future<Map<String, dynamic>> postMultipart(
     String path, {
     required String fieldName,
@@ -102,15 +125,9 @@ class ApiClient {
     bool authenticated = false,
   }) async {
     final request = http.MultipartRequest('POST', _baseUri.resolve(path));
-    request.headers.addAll(
-      await _buildHeaders(authenticated: authenticated),
-    );
+    request.headers.addAll(await _buildHeaders(authenticated: authenticated));
     request.files.add(
-      http.MultipartFile.fromBytes(
-        fieldName,
-        bytes,
-        filename: fileName,
-      ),
+      http.MultipartFile.fromBytes(fieldName, bytes, filename: fileName),
     );
     final response = await _sendRequest(request, authenticated: authenticated);
     return _decodeObject(response);

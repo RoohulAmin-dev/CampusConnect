@@ -1,3 +1,20 @@
+class CommunityPostCategory {
+  const CommunityPostCategory._();
+
+  static const announcements = 'Announcements';
+  static const studyGroups = 'StudyGroups';
+  static const campusLife = 'CampusLife';
+
+  static const values = [announcements, studyGroups, campusLife];
+
+  static String labelFor(String category) => switch (category) {
+    'Announcements' => 'Announcements',
+    'StudyGroups' => 'Study Groups',
+    'CampusLife' => 'Campus Life',
+    _ => category,
+  };
+}
+
 class CommunityPost {
   const CommunityPost({
     required this.id,
@@ -5,6 +22,10 @@ class CommunityPost {
     required this.authorName,
     required this.createdAt,
     this.title,
+    this.category,
+    this.likeCount = 0,
+    this.commentCount = 0,
+    this.isLikedByCurrentUser = false,
   });
 
   final int id;
@@ -12,6 +33,28 @@ class CommunityPost {
   final String content;
   final String authorName;
   final DateTime createdAt;
+  final String? category;
+  final int likeCount;
+  final int commentCount;
+  final bool isLikedByCurrentUser;
+
+  CommunityPost copyWith({
+    int? likeCount,
+    int? commentCount,
+    bool? isLikedByCurrentUser,
+  }) {
+    return CommunityPost(
+      id: id,
+      title: title,
+      content: content,
+      authorName: authorName,
+      createdAt: createdAt,
+      category: category,
+      likeCount: likeCount ?? this.likeCount,
+      commentCount: commentCount ?? this.commentCount,
+      isLikedByCurrentUser: isLikedByCurrentUser ?? this.isLikedByCurrentUser,
+    );
+  }
 
   factory CommunityPost.fromJson(Map<String, dynamic> json) {
     final id = json['postID'];
@@ -19,11 +62,19 @@ class CommunityPost {
     final content = json['content'];
     final authorName = json['authorName'];
     final createdAtValue = json['createdAt'];
+    final category = json['category'];
+    final likeCount = json['likeCount'] ?? 0;
+    final commentCount = json['commentCount'] ?? 0;
+    final isLikedByCurrentUser = json['isLikedByCurrentUser'] ?? false;
     if (id is! num ||
         (title != null && title is! String) ||
         content is! String ||
         authorName is! String ||
-        createdAtValue is! String) {
+        createdAtValue is! String ||
+        (category != null && category is! String) ||
+        likeCount is! num ||
+        commentCount is! num ||
+        isLikedByCurrentUser is! bool) {
       throw const FormatException(
         'The server returned an invalid community post.',
       );
@@ -42,6 +93,41 @@ class CommunityPost {
       content: content,
       authorName: authorName,
       createdAt: createdAt,
+      category: category as String?,
+      likeCount: likeCount.toInt(),
+      commentCount: commentCount.toInt(),
+      isLikedByCurrentUser: isLikedByCurrentUser,
+    );
+  }
+}
+
+class CommunityPostEngagement {
+  const CommunityPostEngagement({
+    required this.likeCount,
+    required this.commentCount,
+    required this.isLikedByCurrentUser,
+  });
+
+  final int likeCount;
+  final int commentCount;
+  final bool isLikedByCurrentUser;
+
+  factory CommunityPostEngagement.fromJson(Map<String, dynamic> json) {
+    final likeCount = json['likeCount'];
+    final commentCount = json['commentCount'];
+    final isLikedByCurrentUser = json['isLikedByCurrentUser'];
+    if (likeCount is! num ||
+        commentCount is! num ||
+        isLikedByCurrentUser is! bool) {
+      throw const FormatException(
+        'The server returned invalid community post engagement.',
+      );
+    }
+
+    return CommunityPostEngagement(
+      likeCount: likeCount.toInt(),
+      commentCount: commentCount.toInt(),
+      isLikedByCurrentUser: isLikedByCurrentUser,
     );
   }
 }

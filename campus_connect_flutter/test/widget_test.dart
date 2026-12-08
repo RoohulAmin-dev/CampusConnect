@@ -374,10 +374,175 @@ void main() {
     await tester.tap(find.text('Publish Post'));
     await tester.pumpAndSettle();
 
-    expect(submittedPost, {'content': 'A new community update'});
+    expect(submittedPost, {
+      'content': 'A new community update',
+      'category': 'CampusLife',
+    });
     expect(feedRequestCount, 3);
     expect(find.text('A new community update'), findsOneWidget);
     expect(find.text('Your post has been published.'), findsOneWidget);
+  });
+
+  testWidgets('student can filter, like, comment on, and report a post', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final store = _MemoryCredentialStore(
+      StoredCredentials(
+        accessToken: 'test-token',
+        expiresAtUtc: DateTime.now().toUtc().add(const Duration(hours: 1)),
+      ),
+    );
+    final post = <String, dynamic>{
+      ..._communityPostResponse,
+      'category': 'CampusLife',
+      'likeCount': 0,
+      'commentCount': 0,
+      'isLikedByCurrentUser': false,
+    };
+    String? requestedCategory;
+    String? submittedComment;
+    String? submittedReport;
+    var likeMethod = '';
+
+    Future<http.Response> apiHandler(http.BaseRequest request) async {
+      if (request.url.path == '/api/users/me') {
+        return http.Response(
+          jsonEncode(_studentResponse),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (request.url.path == '/api/community/posts' &&
+          request.method == 'GET') {
+        requestedCategory = request.url.queryParameters['category'];
+        return http.Response(
+          jsonEncode(requestedCategory == null ? [post] : []),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (request.url.path == '/api/community/posts/101/likes') {
+        likeMethod = request.method;
+        return http.Response(
+          jsonEncode({
+            'postID': 101,
+            'likeCount': 1,
+            'commentCount': 0,
+            'isLikedByCurrentUser': true,
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (request.url.path == '/api/community/posts/101/comments' &&
+          request.method == 'GET') {
+        return http.Response('[]', 200);
+      }
+      if (request.url.path == '/api/community/posts/101/comments' &&
+          request.method == 'POST') {
+        final body =
+            jsonDecode((request as http.Request).body) as Map<String, dynamic>;
+        submittedComment = body['commentText'] as String;
+        return http.Response(
+          jsonEncode({
+            'commentID': 22,
+            'authorName': 'Test Student',
+            'commentText': submittedComment,
+            'createdAt': DateTime.utc(2026, 12, 8, 12).toIso8601String(),
+          }),
+          201,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (request.url.path == '/api/community/posts/101/reports') {
+        final body =
+            jsonDecode((request as http.Request).body) as Map<String, dynamic>;
+        submittedReport = body['reason'] as String;
+        return http.Response('{}', 202);
+      }
+      return http.Response('{}', 404);
+    }
+
+    final session = await _createSession(store: store, handler: apiHandler);
+    addTearDown(session.dispose);
+    await tester.pumpWidget(
+      _testApp(
+        session,
+        communityService: CommunityService(
+          apiClient: ApiClient(
+            baseUrl: 'http://localhost:5000',
+            credentialStore: store,
+            httpClient: _FakeHttpClient(apiHandler),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('navigation-menu-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Community').last);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('like-post-101')));
+    await tester.tap(find.byKey(const Key('like-post-101')));
+    await tester.pumpAndSettle();
+    expect(likeMethod, 'PUT');
+    expect(find.text('Like (1)'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('comments-post-101')));
+    await tester.tap(find.byKey(const Key('comments-post-101')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('community-comment-input')),
+      'Thanks for sharing.',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('community-comment-input')))
+          .controller!
+          .text,
+      'Thanks for sharing.',
+    );
+    await tester.ensureVisible(find.text('Comment'));
+    await tester.tap(find.text('Comment'));
+    await tester.pumpAndSettle();
+    expect(submittedComment, 'Thanks for sharing.');
+    expect(find.text('Thanks for sharing.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close comments'));
+    await tester.pumpAndSettle();
+    expect(find.text('Comments (1)'), findsOneWidget);
+
+    await tester.ensureVisible(find.byTooltip('Post options'));
+    await tester.tap(find.byTooltip('Post options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Report post'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextField),
+      'This post is inappropriate.',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit report'));
+    await tester.pumpAndSettle();
+    expect(submittedReport, 'This post is inappropriate.');
+    expect(
+      find.text('Your report has been submitted for review.'),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(
+      find.widgetWithText(ChoiceChip, 'Announcements'),
+    );
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Announcements'));
+    await tester.pumpAndSettle();
+    expect(requestedCategory, 'Announcements');
+    expect(find.text('No posts in this category yet.'), findsOneWidget);
   });
 
   testWidgets('student can open complaint details with history and responses', (
@@ -721,7 +886,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(submittedOfficialResponse, 'A technician has been assigned.');
-    expect(departmentQueueRequests, 3);
+    expect(departmentQueueRequests, 4);
   });
 
   testWidgets('administrator approves a pending registration from the queue', (
