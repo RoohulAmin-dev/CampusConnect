@@ -58,6 +58,24 @@ void main() {
     final session = await _createSession(
       store: _MemoryCredentialStore(),
       handler: (request) async {
+        if (request.method == 'GET' && request.url.path == '/api/departments') {
+          return http.Response(
+            jsonEncode([
+              {
+                'departmentID': 1,
+                'departmentName': 'Computer Science',
+                'departmentCode': 'CS',
+              },
+              {
+                'departmentID': 2,
+                'departmentName': 'Electrical Engineering',
+                'departmentCode': 'EE',
+              },
+            ]),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
         expect(request.method, 'POST');
         expect(request.url.path, '/api/auth/register');
         return http.Response(
@@ -82,6 +100,12 @@ void main() {
 
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'UNI');
+    await tester.pumpAndSettle(); // Wait for departments to load
+    // Select a department from the dropdown
+    await tester.tap(find.byKey(const Key('department-dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Computer Science (CS)').last);
+    await tester.pumpAndSettle();
     await tester.enterText(fields.at(1), 'STU-81');
     await tester.enterText(fields.at(2), 'New Student');
     await tester.enterText(fields.at(3), 'new.student@example.edu');

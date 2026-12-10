@@ -33,11 +33,13 @@ class ApiClient {
   Future<Map<String, dynamic>> get(
     String path, {
     bool authenticated = false,
+    Map<String, String>? queryParameters,
   }) async {
     final response = await _send(
       path,
       method: 'GET',
       authenticated: authenticated,
+      queryParameters: queryParameters,
     );
     return _decodeObject(response);
   }
@@ -45,11 +47,13 @@ class ApiClient {
   Future<List<Map<String, dynamic>>> getList(
     String path, {
     bool authenticated = false,
+    Map<String, String>? queryParameters,
   }) async {
     final response = await _send(
       path,
       method: 'GET',
       authenticated: authenticated,
+      queryParameters: queryParameters,
     );
     return _decodeList(response);
   }
@@ -138,8 +142,12 @@ class ApiClient {
     required String method,
     Map<String, Object?>? body,
     required bool authenticated,
+    Map<String, String>? queryParameters,
   }) async {
-    final request = http.Request(method, _baseUri.resolve(path))
+    final uri = queryParameters != null && queryParameters.isNotEmpty
+        ? _baseUri.resolve(path).replace(queryParameters: queryParameters)
+        : _baseUri.resolve(path);
+    final request = http.Request(method, uri)
       ..headers.addAll(
         await _buildHeaders(
           authenticated: authenticated,

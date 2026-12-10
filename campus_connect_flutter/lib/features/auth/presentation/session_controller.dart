@@ -30,6 +30,7 @@ class SessionController extends ChangeNotifier {
   String? get restoreError => _restoreError;
   bool get isLoading => _status == SessionStatus.loading;
   bool get isSignedIn => _status == SessionStatus.signedIn;
+  ApiClient get apiClient => _apiClient;
 
   Future<void> restore() async {
     final credentials = await _credentialStore.read();
@@ -79,6 +80,7 @@ class SessionController extends ChangeNotifier {
     required String fullName,
     required String email,
     required String password,
+    int? departmentId,
   }) {
     return _authService.register(
       universityCode: universityCode,
@@ -86,6 +88,7 @@ class SessionController extends ChangeNotifier {
       fullName: fullName,
       email: email,
       password: password,
+      departmentId: departmentId,
     );
   }
 

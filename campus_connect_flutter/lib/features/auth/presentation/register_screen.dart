@@ -8,6 +8,7 @@ import '../../../core/widgets/cc_card.dart';
 import '../../../core/widgets/cc_feedback.dart';
 import '../../../core/widgets/cc_status_chip.dart';
 import '../../../core/widgets/cc_text_field.dart';
+import '../models/department.dart';
 import 'session_controller.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -32,6 +33,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String? _successMessage;
   String? _accountStatus;
 
+  List<Department> _departments = const [];
+  bool _isLoadingDepartments = false;
+  String? _departmentError;
+  Department? _selectedDepartment;
+
   @override
   void dispose() {
     _universityCode.dispose();
@@ -40,6 +46,69 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _email.dispose();
     _password.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadDepartments(String universityCode) async {
+    final trimmedCode = universityCode.trim();
+    if (trimmedCode.isEmpty) {
+      setState(() {
+        _departments = const [];
+        _selectedDepartment = null;
+        _departmentError = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _isLoadingDepartments = true;
+      _departmentError = null;
+    });
+
+    try {
+      final departments = await widget.session.apiClient.getList(
+        'api/departments',
+        queryParameters: {'universityCode': trimmedCode},
+      );
+      if (!mounted) return;
+      final parsed = departments.map(Department.fromJson).toList(growable: false);
+      setState(() {
+        _departments = parsed;
+        _isLoadingDepartments = false;
+        if (_selectedDepartment != null &&
+            !parsed.any((d) => d.departmentId == _selectedDepartment!.departmentId)) {
+          _selectedDepartment = null;
+        }
+      });
+    } on ApiException catch (exception) {
+      if (!mounted) return;
+      setState(() {
+        _departments = const [];
+        _selectedDepartment = null;
+        _departmentError = exception.message;
+        _isLoadingDepartments = false;
+      });
+    } on FormatException catch (exception) {
+      if (!mounted) return;
+      setState(() {
+        _departments = const [];
+        _selectedDepartment = null;
+        _departmentError = exception.message;
+        _isLoadingDepartments = false;
+      });
+    }
+  }
+
+  void _onUniversityCodeChanged(String value) {
+    final trimmed = value.trim();
+    if (trimmed.length >= 2) {
+      _loadDepartments(trimmed);
+    } else {
+      setState(() {
+        _departments = const [];
+        _selectedDepartment = null;
+        _departmentError = null;
+      });
+    }
   }
 
   Future<void> _register() async {
@@ -58,6 +127,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         fullName: _fullName.text,
         email: _email.text,
         password: _password.text,
+        departmentId: _selectedDepartment?.departmentId,
       );
       if (!mounted) return;
       setState(() {
@@ -127,8 +197,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   Text(
                     'Use your university details to join your campus community.',
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                   ),
                   const SizedBox(height: 24),
                   CcCard(
@@ -143,12 +213,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             textCapitalization: TextCapitalization.characters,
                             prefixIcon: Icons.account_balance_outlined,
                             textInputAction: TextInputAction.next,
+                            onChanged: _onUniversityCodeChanged,
                             validator: (value) => _required(
                               value,
                               'Enter your university code.',
                               maxLength: 30,
                             ),
                           ),
+                          const SizedBox(height: 16),
+                          _buildDepartmentField(context),
                           const SizedBox(height: 16),
                           CcTextField(
                             controller: _registrationNo,
@@ -275,8 +348,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     'New accounts require university administrator approval before sign-in.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                   ),
                 ],
               ),
@@ -284,6 +357,53 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildDepartmentField(BuildContext context) {
+    if (_departments.isEmpty && !_isLoadingDepartments && _departmentError == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_isLoadingDepartments)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_departmentError != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: CcInlineError(message: _departmentError!),
+          )
+        else
+          DropdownButtonFormField<Department>(
+            key: const Key('department-dropdown'),
+            initialValue: _selectedDepartment,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: 'Department (optional)',
+              prefixIcon: const Icon(Icons.school_outlined),
+              helperText: 'Select your department if applicable',
+            ),
+            items: [
+              for (final department in _departments)
+                DropdownMenuItem<Department>(
+                  value: department,
+                  child: Text('${department.departmentName} (${department.departmentCode})'),
+                ),
+            ],
+            onChanged: (value) => setState(() => _selectedDepartment = value),
+            validator: (value) {
+              if (_departments.isNotEmpty && value == null) {
+                return 'Please select a department or clear the university code to skip.';
+              }
+              return null;
+            },
+          ),
+      ],
     );
   }
 }

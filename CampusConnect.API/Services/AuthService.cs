@@ -18,7 +18,8 @@ public enum RegistrationStatus
     Created,
     UniversityUnavailable,
     Duplicate,
-    StudentRoleUnavailable
+    StudentRoleUnavailable,
+    DepartmentUnavailable
 }
 
 public sealed record RegistrationResult(
@@ -75,6 +76,25 @@ public sealed class AuthService
             return new RegistrationResult(RegistrationStatus.UniversityUnavailable);
         }
 
+        long? departmentId = null;
+        if (request.DepartmentID.HasValue)
+        {
+            var department = await _dbContext.Departments
+                .AsNoTracking()
+                .SingleOrDefaultAsync(
+                    item => item.DepartmentID == request.DepartmentID.Value
+                        && item.UniversityID == university.UniversityID
+                        && item.IsActive,
+                    cancellationToken);
+
+            if (department is null)
+            {
+                return new RegistrationResult(RegistrationStatus.DepartmentUnavailable);
+            }
+
+            departmentId = department.DepartmentID;
+        }
+
         var email = request.Email.Trim().ToLowerInvariant();
         var registrationNo = request.RegistrationNo.Trim();
         var normalizedEmail = email.ToUpperInvariant();
@@ -106,7 +126,7 @@ public sealed class AuthService
         var user = new User
         {
             UniversityID = university.UniversityID,
-            DepartmentID = null,
+            DepartmentID = departmentId,
             RegistrationNo = registrationNo,
             FullName = request.FullName.Trim(),
             Email = email,

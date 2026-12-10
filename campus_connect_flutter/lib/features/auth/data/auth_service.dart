@@ -2,6 +2,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/storage/credential_store.dart';
 import '../models/auth_session.dart';
 import '../models/session_user.dart';
+import '../models/department.dart';
 
 class AuthService {
   const AuthService({required this._apiClient, required this._credentialStore});
@@ -70,22 +71,39 @@ class AuthService {
     return session;
   }
 
+  Future<List<Department>> getDepartments(String universityCode) async {
+    final response = await _apiClient.getList(
+      'api/departments',
+      queryParameters: {'universityCode': universityCode.trim()},
+    );
+    try {
+      return response.map(Department.fromJson).toList(growable: false);
+    } on FormatException catch (exception) {
+      throw ApiException(message: exception.message);
+    }
+  }
+
   Future<RegistrationResult> register({
     required String universityCode,
     required String registrationNo,
     required String fullName,
     required String email,
     required String password,
+    int? departmentId,
   }) async {
+    final body = <String, dynamic>{
+      'universityCode': universityCode.trim(),
+      'registrationNo': registrationNo.trim(),
+      'fullName': fullName.trim(),
+      'email': email.trim(),
+      'password': password,
+    };
+    if (departmentId != null) {
+      body['departmentID'] = departmentId;
+    }
     final response = await _apiClient.post(
       'api/auth/register',
-      body: {
-        'universityCode': universityCode.trim(),
-        'registrationNo': registrationNo.trim(),
-        'fullName': fullName.trim(),
-        'email': email.trim(),
-        'password': password,
-      },
+      body: body,
     );
     final accountStatus = response['accountStatus'];
     final message = response['message'];

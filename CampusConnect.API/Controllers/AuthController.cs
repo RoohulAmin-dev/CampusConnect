@@ -33,6 +33,10 @@ public sealed class AuthController : ControllerBase
             {
                 message = "The university code is invalid or the university is inactive."
             }),
+            RegistrationStatus.DepartmentUnavailable => NotFound(new
+            {
+                message = "The selected department is invalid, inactive, or does not belong to the selected university."
+            }),
             RegistrationStatus.Duplicate => Conflict(new
             {
                 message = "The email or registration number is already registered at this university."
