@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'app/campus_connect_app.dart';
 import 'core/config/app_config.dart';
@@ -15,6 +16,8 @@ import 'features/auth/presentation/session_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  GoogleFonts.config.allowRuntimeFetching = false;
 
   final credentialStore = SecureCredentialStore(const FlutterSecureStorage());
   final apiClient = ApiClient(
