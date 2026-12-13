@@ -151,19 +151,19 @@ Status below reflects the source code at the time of writing — see [`docs/know
 | Marketplace (listings, search, photo uploads) | ✅ Core workflows implemented |
 | ProjectMates (browse, create, apply, accept/reject) | ✅ Core workflows implemented |
 | Overview dashboard | 🟡 Partially implemented (some placeholder cards) |
-| Profile & settings | 🟡 Frontend present, read-only (no edit API yet) |
+| Profile & settings | 🟡 Profile picture upload/replace implemented; other account fields read-only |
 | Notifications | ⬜ Not implemented yet (database table exists; no service/endpoints/UI) |
 
 \* The `Category` column is verified present in the development database; its companion filtered index is absent. Details in [`Database/Docs/MigrationLog.md`](Database/Docs/MigrationLog.md). The current snapshot has been content-verified against the live schema but has not yet been restore-tested on a fresh database.
 
-Deliberately **not** included yet: in-app messaging, purchases/payments, email verification, profile photos/editing, post & complaint file attachments, and report-moderation queues. Several database tables for these already exist, ready to build on.
+Deliberately **not** included yet: in-app messaging, purchases/payments, email verification, editing profile fields (name/email/etc.), post & complaint file attachments, and report-moderation queues. Several database tables for these already exist, ready to build on.
 
 ## 🗺️ Roadmap
 
 Realistic next priorities, in the order the current architecture supports them:
 
-1. **Profile pictures & editable profiles** — database column and avatar component already exist; needs upload endpoints following the marketplace pattern.
-2. **Notifications** — the table is designed and indexed; needs a service, endpoints, and a notification center in the app.
+1. **Notifications** — the table is designed and indexed; needs a service, endpoints, and a notification center in the app.
+2. **Editable profile fields** — profile picture upload/replace is implemented; name/email editing is not.
 3. **Content moderation** — review queue for reported posts, completing the community trust loop.
 4. **Attachment uploads** for posts and complaint evidence — tables exist; reuse marketplace upload/validation patterns.
 5. **Restore-test the database baseline** on a fresh SQL Server instance and keep snapshot + migrations in lockstep from there.

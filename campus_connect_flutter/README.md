@@ -24,9 +24,10 @@ The API development CORS policy permits this origin. Start the API using its
 Development profile on `http://localhost:5000` before signing in.
 
 Administrators are routed to `/admin`, which displays live pending-registration
-counts and links to the approval queue. The queue is currently the only
-administrator workflow supported by the API; the console does not expose
-placeholder actions for unsupported operations.
+counts and links to the approval queue. The API-backed administrator workflows
+are registration approvals (`/admin/registrations`) and Department
+Representative assignment (`/admin/representatives`); the console does not
+expose placeholder actions for unsupported operations.
 
 ## Provision the first Administrator
 
