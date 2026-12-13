@@ -1,18 +1,116 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/cc_avatar.dart';
+import '../../../core/widgets/cc_authenticated_avatar.dart';
 import '../../../core/widgets/cc_card.dart';
-import '../../auth/models/session_user.dart';
+import '../../auth/presentation/session_controller.dart';
 
-class ProfilePage extends StatelessWidget {
-  const ProfilePage({required this.user, super.key});
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({required this.session, super.key});
 
-  final SessionUser user;
+  final SessionController session;
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  static const _maximumImageSizeBytes = 5 * 1024 * 1024;
+  static const _allowedImageExtensions = {'jpg', 'jpeg', 'png', 'webp'};
+
+  bool _isUploading = false;
+  String? _uploadError;
+  String? _uploadSuccess;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.session.addListener(_onSessionChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.session.removeListener(_onSessionChanged);
+    super.dispose();
+  }
+
+  void _onSessionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _pickAndUploadImage() async {
+    try {
+      final result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: _allowedImageExtensions.toList(),
+      );
+      if (result.isEmpty || !mounted) return;
+      final file = result.first;
+
+      final extension = file.extension?.toLowerCase();
+      if (extension == null || !_allowedImageExtensions.contains(extension)) {
+        setState(() => _uploadError = 'Use a JPEG, PNG, or WebP image.');
+        return;
+      }
+      final size = await file.length();
+      if (size == null) {
+        setState(
+          () => _uploadError = 'The file size could not be read.',
+        );
+        return;
+      }
+      if (size > _maximumImageSizeBytes) {
+        setState(
+          () => _uploadError = 'Images must be 5 MB or smaller.',
+        );
+        return;
+      }
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty || bytes.lengthInBytes != size) {
+        setState(() => _uploadError = 'The file could not be read.');
+        return;
+      }
+
+      setState(() {
+        _isUploading = true;
+        _uploadError = null;
+        _uploadSuccess = null;
+      });
+      await widget.session.uploadProfileImage(
+        bytes: bytes,
+        fileName: file.name,
+      );
+      if (!mounted) return;
+      setState(() {
+        _isUploading = false;
+        _uploadSuccess = 'Profile picture updated.';
+      });
+    } on PlatformException catch (exception) {
+      if (mounted) {
+        setState(() {
+          _isUploading = false;
+          _uploadError =
+              exception.message ?? 'The image picker could not be opened.';
+        });
+      }
+    } on ApiException catch (exception) {
+      if (mounted) {
+        setState(() {
+          _isUploading = false;
+          _uploadError = exception.message;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final user = widget.session.user;
+    if (user == null) return const SizedBox.shrink();
     final roles = user.roles.map(_formatRole).toList();
 
     return Align(
@@ -30,7 +128,43 @@ class ProfilePage extends StatelessWidget {
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      CcAvatar(name: user.fullName, size: compact ? 64 : 84),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CcAuthenticatedAvatar(
+                            name: user.fullName,
+                            imageUrl: user.profileImageUrl,
+                            apiClient: widget.session.apiClient,
+                            refreshToken: widget.session.profileImageVersion,
+                            size: compact ? 64 : 84,
+                          ),
+                          const SizedBox(height: 6),
+                          TextButton.icon(
+                            onPressed: _isUploading
+                                ? null
+                                : _pickAndUploadImage,
+                            icon: _isUploading
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.photo_camera_outlined,
+                                    size: 18,
+                                  ),
+                            label: Text(
+                              _isUploading
+                                  ? 'Uploading...'
+                                  : user.profileImageUrl == null
+                                  ? 'Add picture'
+                                  : 'Change picture',
+                            ),
+                          ),
+                        ],
+                      ),
                       const SizedBox(width: 20),
                       Expanded(
                         child: Column(
@@ -72,6 +206,30 @@ class ProfilePage extends StatelessWidget {
                                         .onSurfaceVariant,
                                   ),
                             ),
+                            if (_uploadError != null) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                _uploadError!,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.error,
+                                    ),
+                              ),
+                            ],
+                            if (_uploadSuccess != null) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                _uploadSuccess!,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.primary,
+                                    ),
+                              ),
+                            ],
                           ],
                         ),
                       ),

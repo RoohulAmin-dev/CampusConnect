@@ -7,6 +7,7 @@ class SessionUser {
     required this.universityCode,
     required this.roles,
     this.departmentId,
+    this.profileImageUrl,
   });
 
   final int userId;
@@ -15,6 +16,7 @@ class SessionUser {
   final String registrationNo;
   final String universityCode;
   final int? departmentId;
+  final String? profileImageUrl;
   final List<String> roles;
 
   bool get isStudent => roles.contains('Student');
@@ -35,6 +37,7 @@ class SessionUser {
       registrationNo: _requiredString(json, 'registrationNo'),
       universityCode: _requiredString(json, 'universityCode'),
       departmentId: (json['departmentID'] as num?)?.toInt(),
+      profileImageUrl: _optionalString(json, 'profileImageUrl'),
       roles: List<String>.unmodifiable(rolesValue.cast<String>()),
     );
   }
@@ -49,5 +52,12 @@ class SessionUser {
     final value = json[key];
     if (value is String) return value;
     throw FormatException('The user response is missing $key.');
+  }
+
+  static String? _optionalString(Map<String, dynamic> json, String key) {
+    final value = json[key];
+    if (value == null) return null;
+    if (value is String) return value;
+    throw FormatException('The user response has an invalid $key.');
   }
 }

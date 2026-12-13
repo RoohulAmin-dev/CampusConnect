@@ -277,6 +277,9 @@ public sealed class AuthService
             user.RegistrationNo,
             user.University.UniversityCode,
             user.DepartmentID,
+            user.ProfileImageUrl is null
+                ? null
+                : $"/api/users/{user.UserID}/profile-image",
             roles);
 
     private static string NormalizeRegistrationNumber(string registrationNo)
@@ -303,8 +306,8 @@ public sealed class AuthService
             return false;
         }
 
-        // First part: exactly 4 digits
-        if (parts[0].Length != 4 || !parts[0].All(char.IsDigit))
+        // First part: exactly 4 ASCII digits
+        if (parts[0].Length != 4 || !parts[0].All(IsAsciiDigit))
         {
             return false;
         }
@@ -315,14 +318,16 @@ public sealed class AuthService
             return false;
         }
 
-        // Last part: exactly 4 digits
-        if (parts[2].Length != 4 || !parts[2].All(char.IsDigit))
+        // Last part: exactly 4 ASCII digits
+        if (parts[2].Length != 4 || !parts[2].All(IsAsciiDigit))
         {
             return false;
         }
 
         return true;
     }
+
+    private static bool IsAsciiDigit(char value) => value is >= '0' and <= '9';
 
     private static bool IsUniqueConstraintViolation(DbUpdateException exception)
     {

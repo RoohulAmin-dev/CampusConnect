@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/credential_store.dart';
 import '../models/auth_session.dart';
@@ -115,6 +117,26 @@ class AuthService {
 
   Future<SessionUser> getCurrentUser() async {
     final response = await _apiClient.get('api/users/me', authenticated: true);
+    try {
+      return SessionUser.fromJson(response);
+    } on FormatException {
+      throw const ApiException(
+        message: 'The server returned an invalid user profile.',
+      );
+    }
+  }
+
+  Future<SessionUser> uploadProfileImage({
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    final response = await _apiClient.postMultipart(
+      'api/users/me/profile-image',
+      fieldName: 'File',
+      bytes: bytes,
+      fileName: fileName,
+      authenticated: true,
+    );
     try {
       return SessionUser.fromJson(response);
     } on FormatException {

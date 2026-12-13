@@ -10,8 +10,10 @@ Role strings are exact: `Student`, `DepartmentRepresentative`, `Administrator`.
 | Method | Path | Access | Summary |
 |---|---|---|---|
 | POST | `/api/auth/register` | Anonymous | JSON: `universityCode` (max 30), `registrationNo` (max 40), `fullName` (max 120), `email` (max 150, email format), `password` (8-128), optional `departmentID`. Creates a `Student` account with `Pending` status; validates department belongs to university and is active. 201 returns `userID`, `universityCode`, `registrationNo`, `email`, `accountStatus`, `message`. Errors: 404 university/department unavailable; 409 duplicate email/registration no; 500 student role missing. |
-| POST | `/api/auth/login` | Anonymous | JSON: `universityCode`, `email`, `password`. 200 returns `accessToken`, `tokenType` (`Bearer`), `expiresAtUtc`, `user` (`userID`, `fullName`, `email`, `registrationNo`, `universityCode`, `departmentID`, `roles`). 401 for pending/rejected accounts and invalid credentials. Only active + approved + supported role can log in. |
-| GET | `/api/users/me` | Any authenticated | Returns `userID`, `fullName`, `email`, `registrationNo`, `universityCode`, nullable `departmentID`, `roles`. 404 if user not found. |
+| POST | `/api/auth/login` | Anonymous | JSON: `universityCode`, `email`, `password`. 200 returns `accessToken`, `tokenType` (`Bearer`), `expiresAtUtc`, `user` (`userID`, `fullName`, `email`, `registrationNo`, `universityCode`, `departmentID`, nullable `profileImageUrl`, `roles`). 401 for pending/rejected accounts and invalid credentials. Only active + approved + supported role can log in. |
+| GET | `/api/users/me` | Any authenticated | Returns `userID`, `fullName`, `email`, `registrationNo`, `universityCode`, nullable `departmentID`, nullable `profileImageUrl` (API path `/api/users/{userId}/profile-image` when an image exists, else null), `roles`. 404 if user not found. |
+| POST | `/api/users/me/profile-image` | Any authenticated | Multipart form field `File`. Uploads or replaces the caller's own profile picture (JWT identity only). JPEG/PNG/WebP content validated server-side, max 5 MB. 200 returns the updated user profile. Errors: 400 invalid image/missing file, 404 user not found, 413 too large. |
+| GET | `/api/users/{userId}/profile-image` | Any authenticated | Returns the user's profile image bytes (`image/jpeg|png|webp`). Restricted to users in the same university as the caller. 404 if the user, university, or image is not found. |
 
 ## Administrator registration approval
 

@@ -24,10 +24,12 @@ class SessionController extends ChangeNotifier {
   SessionStatus _status = SessionStatus.loading;
   SessionUser? _user;
   String? _restoreError;
+  int _profileImageVersion = 0;
 
   SessionStatus get status => _status;
   SessionUser? get user => _user;
   String? get restoreError => _restoreError;
+  int get profileImageVersion => _profileImageVersion;
   bool get isLoading => _status == SessionStatus.loading;
   bool get isSignedIn => _status == SessionStatus.signedIn;
   ApiClient get apiClient => _apiClient;
@@ -90,6 +92,20 @@ class SessionController extends ChangeNotifier {
       password: password,
       departmentId: departmentId,
     );
+  }
+
+  Future<SessionUser> uploadProfileImage({
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    final user = await _authService.uploadProfileImage(
+      bytes: bytes,
+      fileName: fileName,
+    );
+    _user = user;
+    _profileImageVersion++;
+    notifyListeners();
+    return user;
   }
 
   Future<void> signOut() async {

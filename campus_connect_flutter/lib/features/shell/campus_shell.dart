@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/network/api_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/theme_controller.dart';
-import '../../core/widgets/cc_avatar.dart';
+import '../../core/widgets/cc_authenticated_avatar.dart';
 import '../../core/widgets/cc_feedback.dart';
 import '../auth/presentation/session_controller.dart';
 import 'navigation_sidebar.dart';
@@ -82,6 +83,9 @@ class _CampusShellState extends State<CampusShell> {
                 isAdministrator: widget.isAdministrator,
                 userName: user.fullName,
                 userEmail: user.email,
+                profileImageUrl: user.profileImageUrl,
+                apiClient: widget.session.apiClient,
+                profileImageVersion: widget.session.profileImageVersion,
                 onNavigate: _navigate,
               ),
             ),
@@ -96,6 +100,9 @@ class _CampusShellState extends State<CampusShell> {
                 isAdministrator: widget.isAdministrator,
                 userName: user.fullName,
                 userEmail: user.email,
+                profileImageUrl: user.profileImageUrl,
+                apiClient: widget.session.apiClient,
+                profileImageVersion: widget.session.profileImageVersion,
                 onNavigate: _navigate,
               ),
             ),
@@ -106,6 +113,9 @@ class _CampusShellState extends State<CampusShell> {
                   title: _pageTitle,
                   userName: user.fullName,
                   userEmail: user.email,
+                  profileImageUrl: user.profileImageUrl,
+                  apiClient: widget.session.apiClient,
+                  profileImageVersion: widget.session.profileImageVersion,
                   isMobile: !isDesktop,
                   isDark: widget.themeController.isDark,
                   onMenuPressed: () => _scaffoldKey.currentState?.openDrawer(),
@@ -160,6 +170,9 @@ class _WorkspaceHeader extends StatelessWidget {
     required this.title,
     required this.userName,
     required this.userEmail,
+    required this.profileImageUrl,
+    required this.apiClient,
+    required this.profileImageVersion,
     required this.isMobile,
     required this.isDark,
     required this.onMenuPressed,
@@ -171,6 +184,9 @@ class _WorkspaceHeader extends StatelessWidget {
   final String title;
   final String userName;
   final String userEmail;
+  final String? profileImageUrl;
+  final ApiClient apiClient;
+  final int profileImageVersion;
   final bool isMobile;
   final bool isDark;
   final VoidCallback onMenuPressed;
@@ -304,7 +320,13 @@ class _WorkspaceHeader extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CcAvatar(name: userName, size: 38),
+                  CcAuthenticatedAvatar(
+                    name: userName,
+                    imageUrl: profileImageUrl,
+                    apiClient: apiClient,
+                    refreshToken: profileImageVersion,
+                    size: 38,
+                  ),
                   if (!isMobile) ...[
                     const SizedBox(width: 10),
                     Text(

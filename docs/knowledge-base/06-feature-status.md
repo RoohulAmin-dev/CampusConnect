@@ -11,19 +11,19 @@ These labels describe source-code state, not live verification against a running
 | Feature | Status | What is implemented | What is missing / limited |
 |---|---|---|---|
 | Authentication & registration | Implemented | Login, student registration, JWT session, pending-account messaging, sign-out, session restore via `/api/users/me`. | No token refresh endpoint. Re-login after JWT expiry. |
-| Administrator registration approval | Implemented, limited scope | Pending-registration queue, approve/reject (transactional + audit log). First admin via `--provision-admin` CLI, not a public route. | Broader admin tools, content management, report moderation not implemented. |
-| Community feed | Implemented | Feed, 3 categories (`Announcements`, `StudyGroups`, `CampusLife`), student post creation, likes, comments, reporting. Requires `001_CommunityPostCategories.sql` migration for category filtering. | Category migration not applied/verified against live DB. Reports have no review/moderation workflow. Post attachments exist in DB but not exposed via API. |
+| Administrator registration approval | Implemented, limited scope | Pending-registration queue, approve/reject (transactional + audit log). First admin via `--provision-admin` CLI, not a public route. Department Representative assignment (`POST /api/admin/representatives`, eligible-student list, `/admin/representatives` page). | Content management and report moderation not implemented. |
+| Community feed | Implemented | Feed, 3 categories (`Announcements`, `StudyGroups`, `CampusLife`), student post creation, likes, comments, reporting. `Posts.Category` column verified present in the development database (2026-12-13); its companion filtered index from migration 001 is absent live (see `Database/Docs/MigrationLog.md`). | Reports have no review/moderation workflow. Post attachments exist in DB but not exposed via API. |
 | Student complaints | Implemented | Submit, my list, details, status history, official responses. | Complaint file attachments not exposed via API. |
 | Department representative complaints | Implemented | Department queue, status update with optional remarks, official responses. Requires valid representative department association. | None beyond department scoping. |
 | Marketplace | Core workflows implemented | Browse/search/filter, view listing+images, create listings, upload images (max 5 MiB, JPEG/PNG/WebP), edit own listings, update status, view own listings. | No purchase, payment, or buyer/seller messaging. `ContactPhone` column exists in SQL but not exposed by API. Images stored on API host disk only. |
 | ProjectMates | Core workflows implemented | Browse/search/filter by skill, view details/members, create projects, apply, view own applications/teams, accept/reject applications (creator). | Application withdrawal, project status management (Completed/Cancelled) not exposed. |
 | Overview | Partially implemented | Role-appropriate posts/projects/listings/complaints, quick actions, activity. | Campus events, official announcement management, trending topics are informational placeholders without supporting endpoints. |
-| Profile & Settings | Frontend implemented, read-only | Profile shows session account details. Settings: account details, light/dark theme (in-memory), sign-out. | No profile-edit or account-settings API. Theme not persisted. |
+| Profile & Settings | Implemented (profile picture upload/replace + retrieval; rest read-only) | Profile shows session account details and an authenticated avatar; users can upload/replace their own profile picture (JPEG/PNG/WebP, max 5 MB) from the profile page, reflected in sidebar/header avatars. Settings: account details, light/dark theme (in-memory), sign-out. | No other profile-edit or account-settings API (name/email/etc. not editable). No picture delete endpoint (replace by uploading again). Theme not persisted. |
 | Notifications | Not implemented | `Notifications` table + `Notification` entity exist; `NotificationService` exists (empty file) but is not registered; `NotificationsController` is empty; no routes. Shell button shows "Notifications are not available yet." | No working notification feature. |
 
 ## API surface completeness (VERIFIED)
 
-Implemented controllers with routes: `Auth`, `Admin` (registrations), `Community`, `Complaints`, `ComplaintRepresentatives`, `Marketplace`, `Projects`, `Users` (`/me`).
+Implemented controllers with routes: `Auth`, `Admin` (registrations, representatives, eligible-student list), `Community`, `Complaints`, `ComplaintRepresentatives`, `Marketplace`, `Projects`, `Users` (`/me`, `POST /me/profile-image`, `GET /{userId}/profile-image`).
 
 Empty controllers (no routes): `NotificationsController`, `SkillsController`. (Project skills served via `GET /api/projects/skills`.)
 
@@ -35,5 +35,5 @@ Tables present but NOT exposed by current API routes: `PostAttachments`, `Compla
 
 ## Migration / data requirements
 
-- The `001_CommunityPostCategories.sql` forward script must be applied to `CampusConnectDB` before community category filtering works. Not verified against a live DB.
-- The external initial-install script is required to create the base schema; it is not in this repository.
+- `Posts.Category` is verified present in the development database (2026-12-13); the filtered index from `001_CommunityPostCategories.sql` is absent live. See `Database/Docs/MigrationLog.md`.
+- Database setup is documented in `Database/README.md`: current baseline snapshot (`Database/Snapshots/CampusConnectDB_Current_2026-12-13.sql`) + seed (`Database/Seeds/ReferenceData.sql`) for fresh installs; original install script preserved at `Database/Source/CampusConnectDB_Original.sql`. The snapshot is content-verified against the live schema but has not yet been restore-tested on a fresh database.

@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/network/api_client.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/widgets/cc_avatar.dart';
+import '../../core/widgets/cc_authenticated_avatar.dart';
 
 class NavigationSidebar extends StatelessWidget {
   const NavigationSidebar({
@@ -11,6 +12,9 @@ class NavigationSidebar extends StatelessWidget {
     required this.userName,
     required this.userEmail,
     required this.onNavigate,
+    this.profileImageUrl,
+    this.apiClient,
+    this.profileImageVersion = 0,
     super.key,
   });
 
@@ -19,6 +23,9 @@ class NavigationSidebar extends StatelessWidget {
   final bool isAdministrator;
   final String userName;
   final String userEmail;
+  final String? profileImageUrl;
+  final ApiClient? apiClient;
+  final int profileImageVersion;
   final ValueChanged<String> onNavigate;
 
   @override
@@ -146,7 +153,13 @@ class NavigationSidebar extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  CcAvatar(name: userName, size: 38),
+                  CcAuthenticatedAvatar(
+                    name: userName,
+                    imageUrl: profileImageUrl,
+                    apiClient: apiClient,
+                    refreshToken: profileImageVersion,
+                    size: 38,
+                  ),
                   const SizedBox(width: 11),
                   Expanded(
                     child: Column(

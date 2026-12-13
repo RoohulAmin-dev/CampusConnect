@@ -7,4 +7,5 @@ public sealed record UserProfileResponse(
     string RegistrationNo,
     string UniversityCode,
     long? DepartmentID,
+    string? ProfileImageUrl,
     IReadOnlyList<string> Roles);

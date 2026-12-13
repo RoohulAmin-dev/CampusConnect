@@ -270,7 +270,7 @@ GoRouter createAppRouter({
               if (user == null) {
                 return const Scaffold(body: CcLoadingIndicator());
               }
-              return ProfilePage(user: user);
+              return ProfilePage(session: session);
             },
           ),
           GoRoute(

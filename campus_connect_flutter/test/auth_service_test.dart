@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:campus_connect_app/core/network/api_client.dart';
 import 'package:campus_connect_app/core/storage/credential_store.dart';
 import 'package:campus_connect_app/features/auth/data/auth_service.dart';
+import 'package:campus_connect_app/features/auth/models/session_user.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
@@ -151,6 +153,89 @@ void main() {
     final body = jsonDecode(capturedRequest.body);
     // Note: AuthService trims but doesn't lowercase; backend handles normalization
     expect(body['email'], 'STUDENT@Example.EDU');
+  });
+
+  Map<String, dynamic> userJson({String? profileImageUrl, bool include = true}) {
+    final json = <String, dynamic>{
+      'userID': 7,
+      'fullName': 'Test Student',
+      'email': 'student@example.edu',
+      'registrationNo': '242-NUN-0092',
+      'universityCode': 'NU-NOW',
+      'departmentID': 5,
+      'roles': ['Student'],
+    };
+    if (include) json['profileImageUrl'] = profileImageUrl;
+    return json;
+  }
+
+  void seedCredentials() {
+    credentialStore.credentials = StoredCredentials(
+      accessToken: 'test-token',
+      expiresAtUtc: DateTime.now().toUtc().add(const Duration(hours: 1)),
+    );
+  }
+
+  test('getCurrentUser parses profileImageUrl when present', () async {
+    seedCredentials();
+    final service = _service(
+      credentialStore,
+      (request) async => http.Response(
+        jsonEncode(userJson(profileImageUrl: '/api/users/7/profile-image')),
+        200,
+      ),
+    );
+
+    final user = await service.getCurrentUser();
+
+    expect(user.profileImageUrl, '/api/users/7/profile-image');
+  });
+
+  test('getCurrentUser tolerates absent or null profileImageUrl', () async {
+    seedCredentials();
+    final absent = _service(
+      credentialStore,
+      (request) async =>
+          http.Response(jsonEncode(userJson(include: false)), 200),
+    );
+    final explicitNull = _service(
+      credentialStore,
+      (request) async =>
+          http.Response(jsonEncode(userJson(profileImageUrl: null)), 200),
+    );
+
+    expect((await absent.getCurrentUser()).profileImageUrl, isNull);
+    expect((await explicitNull.getCurrentUser()).profileImageUrl, isNull);
+  });
+
+  test('SessionUser rejects a non-string profileImageUrl', () {
+    final json = userJson(include: false)..['profileImageUrl'] = 42;
+
+    expect(() => SessionUser.fromJson(json), throwsFormatException);
+  });
+
+  test('uploadProfileImage posts multipart File and parses profile', () async {
+    seedCredentials();
+    late http.MultipartRequest capturedRequest;
+    final service = _service(credentialStore, (request) async {
+      capturedRequest = request as http.MultipartRequest;
+      return http.Response(
+        jsonEncode(userJson(profileImageUrl: '/api/users/7/profile-image')),
+        200,
+      );
+    });
+
+    final user = await service.uploadProfileImage(
+      bytes: Uint8List.fromList(utf8.encode('fake-image-bytes')),
+      fileName: 'avatar.png',
+    );
+
+    expect(capturedRequest.method, 'POST');
+    expect(capturedRequest.url.path, '/api/users/me/profile-image');
+    expect(capturedRequest.headers['Authorization'], 'Bearer test-token');
+    expect(capturedRequest.files.single.field, 'File');
+    expect(capturedRequest.files.single.filename, 'avatar.png');
+    expect(user.profileImageUrl, '/api/users/7/profile-image');
   });
 }
 

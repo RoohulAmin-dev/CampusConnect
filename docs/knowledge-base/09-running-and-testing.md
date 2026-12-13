@@ -5,7 +5,7 @@
 - .NET 10 SDK matching `global.json` (`10.0.403`, rollForward `latestPatch`).
 - Flutter + Dart meeting `campus_connect_flutter/pubspec.yaml` (Dart `^3.14.2`).
 - Chrome (documented web run target).
-- A configured SQL Server database created from the **external** initial-install script (`C:\Users\Rooh ul Amin\Downloads\CampusConnectDB (1).sql`, not in this repo). SQL Server 2016+ per that script.
+- A configured SQL Server database created from the current baseline snapshot + reference seed in `Database/` (see `Database/README.md`; historical original preserved at `Database/Source/CampusConnectDB_Original.sql`). SQL Server 2016+ per that script.
 
 ## Configure the backend (VERIFIED from `Program.cs`, `launchSettings.json`, `appsettings.json`, README)
 
@@ -86,16 +86,15 @@ Production web build output: `build\web`. Set `API_BASE_URL` at build time; othe
 - `git diff --check`: passed.
 - SQL migration was not included in live database testing.
 
-## Database migration steps (UNVERIFIED against live DB)
+## Database setup (see `Database/README.md`)
 
-1. Run the external initial-install script to create `CampusConnectDB` (base schema).
-2. Apply `CampusConnect.API/Database/Scripts/001_CommunityPostCategories.sql` (requires `dbo.Posts`, `dbo.PostLikes`, `dbo.PostComments`, `dbo.ContentReports` to exist).
-3. Rollback script `001_CommunityPostCategories.rollback.sql` drops only the index; it intentionally leaves the nullable `Category` column. Do not use the rollback as an installation step.
+1. Fresh install: create empty `CampusConnectDB`, run `Database/Snapshots/CampusConnectDB_Current_2026-12-13.sql`, then `Database/Seeds/ReferenceData.sql`. (Snapshot is content-verified against the live schema; a fresh-database restore test is still pending.)
+2. Historical pieces are preserved unchanged: original script in `Database/Source/`, migration `001_CommunityPostCategories.sql` + rollback in `CampusConnect.API/Database/Scripts/`. Rollback drops only the index; it intentionally leaves the nullable `Category` column. Do not use the rollback as an installation step.
+3. Existing databases: inspect actual objects before applying anything — `Posts.Category` is verified present live, its filtered index absent (see `Database/Docs/MigrationLog.md`). The historical upgrade path is not fully reconstructed.
 
-No EF migrations exist; do not add migrations without explicit approval.
+No EF migrations exist; every schema change requires a numbered SQL migration + log update (see `Database/README.md`). Do not add migrations without explicit approval.
 
 ## Unknowns
 
-- Whether a live SQL Server instance/database is currently available (UNKNOWN).
-- Whether the community category migration has been applied to any live database (UNKNOWN).
 - Production deployment commands and environment (UNKNOWN).
+- Whether the `Database/Snapshots/` baseline restores cleanly on a fresh database instance (restore test pending).
