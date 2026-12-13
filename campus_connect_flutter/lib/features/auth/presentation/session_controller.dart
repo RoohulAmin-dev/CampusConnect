@@ -83,6 +83,8 @@ class SessionController extends ChangeNotifier {
     required String email,
     required String password,
     required int departmentId,
+    Uint8List? profileImageBytes,
+    String? profileImageFileName,
   }) {
     return _authService.register(
       universityCode: universityCode,
@@ -91,6 +93,8 @@ class SessionController extends ChangeNotifier {
       email: email,
       password: password,
       departmentId: departmentId,
+      profileImageBytes: profileImageBytes,
+      profileImageFileName: profileImageFileName,
     );
   }
 

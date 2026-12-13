@@ -77,39 +77,15 @@ public sealed class UserService
             return new(null, ProfileImageUploadError.UserNotFound);
         }
 
-        if (file.Length > MaximumImageSizeBytes)
+        var (imageBytes, format, readError) = await ReadAndValidateImageAsync(
+            file,
+            cancellationToken);
+        if (readError is not null)
         {
-            return new(null, ProfileImageUploadError.FileTooLarge);
+            return new(null, readError);
         }
 
-        await using var input = file.OpenReadStream();
-        using var buffer = new MemoryStream((int)Math.Min(file.Length, MaximumImageSizeBytes));
-        var readBuffer = new byte[81920];
-
-        while (true)
-        {
-            var bytesRead = await input.ReadAsync(readBuffer.AsMemory(), cancellationToken);
-            if (bytesRead == 0)
-            {
-                break;
-            }
-
-            if (buffer.Length + bytesRead > MaximumImageSizeBytes)
-            {
-                return new(null, ProfileImageUploadError.FileTooLarge);
-            }
-
-            await buffer.WriteAsync(readBuffer.AsMemory(0, bytesRead), cancellationToken);
-        }
-
-        var imageBytes = buffer.ToArray();
-        var format = DetectImageFormat(imageBytes);
-        if (format is null)
-        {
-            return new(null, ProfileImageUploadError.InvalidImage);
-        }
-
-        var fileName = $"{Guid.NewGuid():N}.{format.Extension}";
+        var fileName = $"{Guid.NewGuid():N}.{format!.Extension}";
         var filePath = Path.Combine(_imageStoragePath, fileName);
         var storageKey = ImageStorageKeyPrefix + fileName;
         Directory.CreateDirectory(_imageStoragePath);
@@ -154,6 +130,52 @@ public sealed class UserService
 
         var profile = await GetCurrentUserAsync(userId, cancellationToken);
         return new(profile, null);
+    }
+
+    public async Task<ProfileImageUploadError?> ValidateProfileImageAsync(
+        IFormFile file,
+        CancellationToken cancellationToken)
+    {
+        var (_, _, error) = await ReadAndValidateImageAsync(file, cancellationToken);
+        return error;
+    }
+
+    private static async Task<(byte[] Bytes, ProfileImageFormat? Format, ProfileImageUploadError? Error)>
+        ReadAndValidateImageAsync(IFormFile file, CancellationToken cancellationToken)
+    {
+        if (file.Length > MaximumImageSizeBytes)
+        {
+            return (Array.Empty<byte>(), null, ProfileImageUploadError.FileTooLarge);
+        }
+
+        await using var input = file.OpenReadStream();
+        using var buffer = new MemoryStream((int)Math.Min(file.Length, MaximumImageSizeBytes));
+        var readBuffer = new byte[81920];
+
+        while (true)
+        {
+            var bytesRead = await input.ReadAsync(readBuffer.AsMemory(), cancellationToken);
+            if (bytesRead == 0)
+            {
+                break;
+            }
+
+            if (buffer.Length + bytesRead > MaximumImageSizeBytes)
+            {
+                return (Array.Empty<byte>(), null, ProfileImageUploadError.FileTooLarge);
+            }
+
+            await buffer.WriteAsync(readBuffer.AsMemory(0, bytesRead), cancellationToken);
+        }
+
+        var imageBytes = buffer.ToArray();
+        var format = DetectImageFormat(imageBytes);
+        if (format is null)
+        {
+            return (imageBytes, null, ProfileImageUploadError.InvalidImage);
+        }
+
+        return (imageBytes, format, null);
     }
 
     public async Task<ProfileImageContent?> GetProfileImageContentAsync(

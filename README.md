@@ -106,7 +106,7 @@ dotnet dev-certs https --trust
 flutter run -d chrome --web-hostname localhost --web-port 5001 --dart-define=API_BASE_URL=https://localhost:7250
 ```
 
-Then open the app, create a student account, and approve it as the administrator to sign in. The university is preselected for the current deployment (`NU-NOW`); registration requires a department and a registration number in `XXXX-NUN-XXXX` format (e.g. `242-NUN-0092`).
+Then open the app, create a student account, and approve it as the administrator to sign in. The university is preselected for the current deployment (`NU-NOW`); registration requires a department and a registration number in `XXX-NUN-XXXX` format (e.g. `242-NUN-0092`).
 
 ### 4. Verify your setup
 

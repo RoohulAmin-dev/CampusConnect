@@ -124,15 +124,21 @@ class ApiClient {
   Future<Map<String, dynamic>> postMultipart(
     String path, {
     required String fieldName,
-    required Uint8List bytes,
-    required String fileName,
+    Uint8List? bytes,
+    String? fileName,
+    Map<String, String>? fields,
     bool authenticated = false,
   }) async {
     final request = http.MultipartRequest('POST', _baseUri.resolve(path));
     request.headers.addAll(await _buildHeaders(authenticated: authenticated));
-    request.files.add(
-      http.MultipartFile.fromBytes(fieldName, bytes, filename: fileName),
-    );
+    if (fields != null) {
+      request.fields.addAll(fields);
+    }
+    if (bytes != null && fileName != null) {
+      request.files.add(
+        http.MultipartFile.fromBytes(fieldName, bytes, filename: fileName),
+      );
+    }
     final response = await _sendRequest(request, authenticated: authenticated);
     return _decodeObject(response);
   }

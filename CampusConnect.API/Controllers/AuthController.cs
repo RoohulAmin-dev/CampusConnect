@@ -8,6 +8,8 @@ namespace CampusConnect.API.Controllers;
 [Route("api/auth")]
 public sealed class AuthController : ControllerBase
 {
+    private const int MaximumMultipartBodySize = UserService.MaximumImageSizeBytes + 64 * 1024;
+
     private readonly AuthService _authService;
 
     public AuthController(AuthService authService)
@@ -16,12 +18,16 @@ public sealed class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MaximumMultipartBodySize)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaximumMultipartBodySize)]
     [ProducesResponseType(typeof(RegistrationResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status413PayloadTooLarge)]
     public async Task<IActionResult> Register(
-        RegisterRequest request,
+        [FromForm] RegisterRequest request,
         CancellationToken cancellationToken)
     {
         var result = await _authService.RegisterAsync(request, cancellationToken);
@@ -39,11 +45,19 @@ public sealed class AuthController : ControllerBase
             }),
             RegistrationStatus.InvalidRegistrationNumber => BadRequest(new
             {
-                message = "Registration number must be in format XXXX-NUN-XXXX (e.g., 242-NUN-0092)."
+                message = "Registration number must be in format XXX-NUN-XXXX (e.g., 242-NUN-0092)."
             }),
             RegistrationStatus.Duplicate => Conflict(new
             {
                 message = "The email or registration number is already registered at this university."
+            }),
+            RegistrationStatus.InvalidProfileImage => BadRequest(new
+            {
+                message = "Profile picture must be a valid JPEG, PNG, or WebP image."
+            }),
+            RegistrationStatus.ProfileImageTooLarge => StatusCode(StatusCodes.Status413PayloadTooLarge, new
+            {
+                message = "Profile picture must be 5 MB or smaller."
             }),
             RegistrationStatus.StudentRoleUnavailable => Problem(
                 title: "Student role is not configured.",

@@ -16,9 +16,9 @@ void main() {
   });
 
   test('register sends departmentID as required field', () async {
-    late http.Request capturedRequest;
+    late http.MultipartRequest capturedRequest;
     final service = _service(credentialStore, (request) async {
-      capturedRequest = request as http.Request;
+      capturedRequest = request as http.MultipartRequest;
       return http.Response(
         jsonEncode({
           'userID': 100,
@@ -43,17 +43,16 @@ void main() {
 
     expect(capturedRequest.method, 'POST');
     expect(capturedRequest.url.path, '/api/auth/register');
-    final body = jsonDecode(capturedRequest.body);
-    expect(body['departmentID'], 5);
-    expect(body['universityCode'], 'NU-NOW');
-    expect(body['registrationNo'], '242-NUN-0092');
+    expect(capturedRequest.fields['departmentID'], '5');
+    expect(capturedRequest.fields['universityCode'], 'NU-NOW');
+    expect(capturedRequest.fields['registrationNo'], '242-NUN-0092');
     expect(result.accountStatus, 'Pending');
   });
 
   test('register trims inputs and includes departmentID', () async {
-    late http.Request capturedRequest;
+    late http.MultipartRequest capturedRequest;
     final service = _service(credentialStore, (request) async {
-      capturedRequest = request as http.Request;
+      capturedRequest = request as http.MultipartRequest;
       return http.Response(
         jsonEncode({
           'userID': 101,
@@ -76,12 +75,11 @@ void main() {
       departmentId: 3,
     );
 
-    final body = jsonDecode(capturedRequest.body);
-    expect(body['universityCode'], 'NU-NOW');
-    expect(body['registrationNo'], '123-NUN-4567');
-    expect(body['fullName'], 'Test Student');
-    expect(body['email'], 'student2@example.edu');
-    expect(body['departmentID'], 3);
+    expect(capturedRequest.fields['universityCode'], 'NU-NOW');
+    expect(capturedRequest.fields['registrationNo'], '123-NUN-4567');
+    expect(capturedRequest.fields['fullName'], 'Test Student');
+    expect(capturedRequest.fields['email'], 'student2@example.edu');
+    expect(capturedRequest.fields['departmentID'], '3');
   });
 
   test('register accepts various email providers', () async {
@@ -94,9 +92,9 @@ void main() {
     ];
 
     for (final email in testEmails) {
-      late http.Request capturedRequest;
+      late http.MultipartRequest capturedRequest;
       final service = _service(credentialStore, (request) async {
-        capturedRequest = request as http.Request;
+        capturedRequest = request as http.MultipartRequest;
         return http.Response(
           jsonEncode({
             'userID': 102,
@@ -119,15 +117,14 @@ void main() {
         departmentId: 1,
       );
 
-      final body = jsonDecode(capturedRequest.body);
-      expect(body['email'], email);
+      expect(capturedRequest.fields['email'], email);
     }
   });
 
   test('register normalizes email to lowercase', () async {
-    late http.Request capturedRequest;
+    late http.MultipartRequest capturedRequest;
     final service = _service(credentialStore, (request) async {
-      capturedRequest = request as http.Request;
+      capturedRequest = request as http.MultipartRequest;
       return http.Response(
         jsonEncode({
           'userID': 103,
@@ -150,9 +147,43 @@ void main() {
       departmentId: 2,
     );
 
-    final body = jsonDecode(capturedRequest.body);
     // Note: AuthService trims but doesn't lowercase; backend handles normalization
-    expect(body['email'], 'STUDENT@Example.EDU');
+    expect(capturedRequest.fields['email'], 'STUDENT@Example.EDU');
+  });
+
+  test('register can include an optional profile image file', () async {
+    late http.MultipartRequest capturedRequest;
+    final service = _service(credentialStore, (request) async {
+      capturedRequest = request as http.MultipartRequest;
+      return http.Response(
+        jsonEncode({
+          'userID': 104,
+          'universityCode': 'NU-NOW',
+          'registrationNo': '242-NUN-0092',
+          'email': 'student@example.edu',
+          'accountStatus': 'Pending',
+          'message': 'Registration submitted for approval.',
+        }),
+        201,
+      );
+    });
+
+    await service.register(
+      universityCode: 'NU-NOW',
+      registrationNo: '242-NUN-0092',
+      fullName: 'Test Student',
+      email: 'student@example.edu',
+      password: 'password-value',
+      departmentId: 5,
+      profileImageBytes: Uint8List.fromList(utf8.encode('fake-image-bytes')),
+      profileImageFileName: 'avatar.png',
+    );
+
+    expect(capturedRequest.method, 'POST');
+    expect(capturedRequest.url.path, '/api/auth/register');
+    expect(capturedRequest.fields['departmentID'], '5');
+    expect(capturedRequest.files.single.field, 'ProfileImage');
+    expect(capturedRequest.files.single.filename, 'avatar.png');
   });
 
   Map<String, dynamic> userJson({String? profileImageUrl, bool include = true}) {

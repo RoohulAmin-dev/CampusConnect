@@ -82,7 +82,7 @@ void main() {
           jsonEncode({
             'userID': 81,
             'universityCode': 'NU-NOW',
-            'registrationNo': '0081-NUN-0081',
+            'registrationNo': '081-NUN-0081',
             'email': 'new.student@example.edu',
             'accountStatus': 'Pending',
             'message': 'Registration submitted. An administrator must approve the account before login.',
@@ -107,7 +107,7 @@ void main() {
     await tester.pumpAndSettle();
     
     final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), '0081-NUN-0081');
+    await tester.enterText(fields.at(0), '081-NUN-0081');
     await tester.enterText(fields.at(1), 'New Student');
     await tester.enterText(fields.at(2), 'new.student@example.edu');
     await tester.enterText(fields.at(3), 'secure-password');
@@ -248,7 +248,7 @@ void main() {
     await tester.tap(find.text('My Profile'));
     await tester.pumpAndSettle();
     expect(find.text('Registration number'), findsOneWidget);
-    expect(find.text('0042-NUN-0042'), findsOneWidget);
+    expect(find.text('042-NUN-0042'), findsOneWidget);
     expect(find.text('CampusConnect ID'), findsOneWidget);
     expect(find.text('42'), findsOneWidget);
 
@@ -1191,7 +1191,7 @@ void main() {
           jsonEncode({
             'userID': 7,
             'universityCode': 'NU-NOW',
-            'registrationNo': '0007-NUN-0007',
+            'registrationNo': '007-NUN-0007',
             'email': 'student@example.edu',
             'accountStatus': 'Pending',
             'message': 'Registration submitted for approval.',
@@ -1211,7 +1211,7 @@ void main() {
 
       final result = await authService.register(
         universityCode: 'NU-NOW',
-        registrationNo: '0007-NUN-0007',
+        registrationNo: '007-NUN-0007',
         fullName: 'Test Student',
         email: 'student@example.edu',
         password: 'password-value',
@@ -1378,7 +1378,7 @@ const _studentResponse = {
   'userID': 42,
   'fullName': 'Test Student',
   'email': 'student@example.edu',
-  'registrationNo': '0042-NUN-0042',
+  'registrationNo': '042-NUN-0042',
   'universityCode': 'NU-NOW',
   'departmentID': 3,
   'roles': ['Student'],
@@ -1470,7 +1470,7 @@ final _pendingRegistrationResponse = {
   'userID': 71,
   'fullName': 'Pending Student',
   'email': 'pending.student@example.edu',
-  'registrationNo': '0071-NUN-0071',
+  'registrationNo': '071-NUN-0071',
   'universityCode': 'NU-NOW',
   'departmentName': null,
   'createdAt': DateTime.utc(2026, 12, 1).toIso8601String(),
@@ -1480,7 +1480,7 @@ final _pendingRegistrationResponseTwo = {
   'userID': 72,
   'fullName': 'Pending Student Two',
   'email': 'pending.student.two@example.edu',
-  'registrationNo': '0072-NUN-0072',
+  'registrationNo': '072-NUN-0072',
   'universityCode': 'NU-NOW',
   'departmentName': 'Engineering',
   'createdAt': DateTime.utc(2026, 12, 2).toIso8601String(),

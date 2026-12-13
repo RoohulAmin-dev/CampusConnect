@@ -17,7 +17,9 @@ public sealed class RegisterRequest
     public string FullName { get; init; } = string.Empty;
 
     [Required]
-    [EmailAddress]
+    [RegularExpression(
+        @"^[^@\s]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+(?:[A-Za-z]{2,}|xn--[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)$",
+        ErrorMessage = "Enter a valid email address (e.g., student@gmail.com).")]
     [StringLength(150)]
     public string Email { get; init; } = string.Empty;
 
@@ -27,4 +29,6 @@ public sealed class RegisterRequest
 
     [Required]
     public long DepartmentID { get; init; }
+
+    public IFormFile? ProfileImage { get; init; }
 }

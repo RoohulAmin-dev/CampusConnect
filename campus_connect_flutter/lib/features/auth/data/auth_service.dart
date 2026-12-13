@@ -92,18 +92,22 @@ class AuthService {
     required String email,
     required String password,
     required int departmentId,
+    Uint8List? profileImageBytes,
+    String? profileImageFileName,
   }) async {
-    final body = <String, dynamic>{
-      'universityCode': universityCode.trim(),
-      'registrationNo': registrationNo.trim(),
-      'fullName': fullName.trim(),
-      'email': email.trim(),
-      'password': password,
-      'departmentID': departmentId,
-    };
-    final response = await _apiClient.post(
+    final response = await _apiClient.postMultipart(
       'api/auth/register',
-      body: body,
+      fieldName: 'ProfileImage',
+      bytes: profileImageBytes,
+      fileName: profileImageFileName,
+      fields: {
+        'universityCode': universityCode.trim(),
+        'registrationNo': registrationNo.trim(),
+        'fullName': fullName.trim(),
+        'email': email.trim(),
+        'password': password,
+        'departmentID': '$departmentId',
+      },
     );
     final accountStatus = response['accountStatus'];
     final message = response['message'];

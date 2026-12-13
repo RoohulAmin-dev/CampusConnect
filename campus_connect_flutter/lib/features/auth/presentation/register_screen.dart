@@ -1,3 +1,5 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -22,6 +24,9 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  static const _maximumImageSizeBytes = 5 * 1024 * 1024;
+  static const _allowedImageExtensions = {'jpg', 'jpeg', 'png', 'webp'};
+
   final _formKey = GlobalKey<FormState>();
   final _registrationNo = TextEditingController();
   final _fullName = TextEditingController();
@@ -37,6 +42,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _isLoadingDepartments = false;
   String? _departmentError;
   Department? _selectedDepartment;
+
+  Uint8List? _profileImageBytes;
+  String? _profileImageFileName;
+  String? _profileImageError;
 
   @override
   void initState() {
@@ -93,6 +102,56 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  Future<void> _pickProfileImage() async {
+    try {
+      final result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: _allowedImageExtensions.toList(),
+      );
+      if (result.isEmpty || !mounted) return;
+      final file = result.first;
+
+      final extension = file.extension?.toLowerCase();
+      if (extension == null || !_allowedImageExtensions.contains(extension)) {
+        setState(
+          () => _profileImageError = 'Use a JPEG, PNG, or WebP image.',
+        );
+        return;
+      }
+      final size = await file.length();
+      if (size == null) {
+        setState(
+          () => _profileImageError = 'The file size could not be read.',
+        );
+        return;
+      }
+      if (size > _maximumImageSizeBytes) {
+        setState(
+          () => _profileImageError = 'Images must be 5 MB or smaller.',
+        );
+        return;
+      }
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty || bytes.lengthInBytes != size) {
+        setState(() => _profileImageError = 'The file could not be read.');
+        return;
+      }
+
+      setState(() {
+        _profileImageBytes = bytes;
+        _profileImageFileName = file.name;
+        _profileImageError = null;
+      });
+    } on PlatformException catch (exception) {
+      if (mounted) {
+        setState(
+          () => _profileImageError =
+              exception.message ?? 'The image picker could not be opened.',
+        );
+      }
+    }
+  }
+
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
     
@@ -125,6 +184,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email: _email.text,
         password: _password.text,
         departmentId: _selectedDepartment!.departmentId,
+        profileImageBytes: _profileImageBytes,
+        profileImageFileName: _profileImageFileName,
       );
       if (!mounted) return;
       setState(() {
@@ -243,6 +304,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ],
                             ),
                           ),
+                          const SizedBox(height: 16),
+                          _buildProfileImageField(context),
                           const SizedBox(height: 16),
                           _buildDepartmentField(context),
                           const SizedBox(height: 16),
@@ -377,6 +440,85 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildProfileImageField(BuildContext context) {
+    final hasImage = _profileImageBytes != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            CircleAvatar(
+              radius: 28,
+              backgroundImage: hasImage
+                  ? MemoryImage(_profileImageBytes!)
+                  : null,
+              child: hasImage
+                  ? null
+                  : const Icon(Icons.person_outline, size: 28),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Profile picture (optional)',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    hasImage
+                        ? _profileImageFileName ?? ''
+                        : 'JPEG, PNG, or WebP, up to 5 MB.',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            TextButton.icon(
+              key: const Key('register-profile-image-button'),
+              onPressed: _pickProfileImage,
+              icon: const Icon(Icons.photo_camera_outlined, size: 18),
+              label: Text(hasImage ? 'Change picture' : 'Add picture'),
+            ),
+            if (hasImage)
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    _profileImageBytes = null;
+                    _profileImageFileName = null;
+                    _profileImageError = null;
+                  });
+                },
+                child: const Text('Remove'),
+              ),
+          ],
+        ),
+        if (_profileImageError != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            _profileImageError!,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.error,
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -518,11 +660,11 @@ String? _validateRegistrationNo(String? value) {
   if (requiredError != null) return requiredError;
   
   final trimmed = value!.trim();
-  // Pattern: XXXX-NUN-XXXX (4 digits, hyphen, NUN, hyphen, 4 digits)
+  // Pattern: XXX-NUN-XXXX (3 digits, hyphen, NUN, hyphen, 4 digits)
   // Case-insensitive for NUN
-  final pattern = RegExp(r'^\d{4}-[Nn][Uu][Nn]-\d{4}$');
+  final pattern = RegExp(r'^\d{3}-[Nn][Uu][Nn]-\d{4}$');
   if (!pattern.hasMatch(trimmed)) {
-    return 'Registration number must be in format XXXX-NUN-XXXX (e.g., 242-NUN-0092).';
+    return 'Registration number must be in format XXX-NUN-XXXX (e.g., 242-NUN-0092).';
   }
   return null;
 }
@@ -544,8 +686,8 @@ String? _validateEmail(String? value) {
     maxLength: 150,
   );
   if (requiredError != null) return requiredError;
-  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value!.trim())) {
-    return 'Enter a valid email address.';
+  if (!RegExp(r'^[^@\s]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+(?:[A-Za-z]{2,}|xn--[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)$').hasMatch(value!.trim())) {
+    return 'Enter a valid email address (e.g., student@gmail.com).';
   }
   return null;
 }

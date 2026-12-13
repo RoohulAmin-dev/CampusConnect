@@ -20,7 +20,9 @@ public enum RegistrationStatus
     Duplicate,
     StudentRoleUnavailable,
     DepartmentUnavailable,
-    InvalidRegistrationNumber
+    InvalidRegistrationNumber,
+    InvalidProfileImage,
+    ProfileImageTooLarge
 }
 
 public sealed record RegistrationResult(
@@ -50,15 +52,21 @@ public sealed class AuthService
     private readonly CampusConnectDbContext _dbContext;
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly JwtSettings _jwtSettings;
+    private readonly UserService _userService;
+    private readonly ILogger<AuthService> _logger;
 
     public AuthService(
         CampusConnectDbContext dbContext,
         IPasswordHasher<User> passwordHasher,
-        JwtSettings jwtSettings)
+        JwtSettings jwtSettings,
+        UserService userService,
+        ILogger<AuthService> logger)
     {
         _dbContext = dbContext;
         _passwordHasher = passwordHasher;
         _jwtSettings = jwtSettings;
+        _userService = userService;
+        _logger = logger;
     }
 
     public async Task<RegistrationResult> RegisterAsync(
@@ -103,7 +111,7 @@ public sealed class AuthService
         // Normalize registration number: uppercase the NUN segment
         var registrationNo = NormalizeRegistrationNumber(rawRegistrationNo);
         
-        // Validate registration number format: XXXX-NUN-XXXX
+        // Validate registration number format: XXX-NUN-XXXX
         if (!IsValidRegistrationNumber(registrationNo))
         {
             return new RegistrationResult(RegistrationStatus.InvalidRegistrationNumber);
@@ -125,6 +133,22 @@ public sealed class AuthService
         if (emailExists || registrationNoExists)
         {
             return new RegistrationResult(RegistrationStatus.Duplicate);
+        }
+
+        if (request.ProfileImage is not null)
+        {
+            var imageError = await _userService.ValidateProfileImageAsync(
+                request.ProfileImage,
+                cancellationToken);
+            if (imageError == ProfileImageUploadError.FileTooLarge)
+            {
+                return new RegistrationResult(RegistrationStatus.ProfileImageTooLarge);
+            }
+
+            if (imageError == ProfileImageUploadError.InvalidImage)
+            {
+                return new RegistrationResult(RegistrationStatus.InvalidProfileImage);
+            }
         }
 
         var studentRole = await _dbContext.Roles
@@ -166,6 +190,21 @@ public sealed class AuthService
         catch (DbUpdateException exception) when (IsUniqueConstraintViolation(exception))
         {
             return new RegistrationResult(RegistrationStatus.Duplicate);
+        }
+
+        if (request.ProfileImage is not null)
+        {
+            var uploadResult = await _userService.UploadProfileImageAsync(
+                user.UserID,
+                request.ProfileImage,
+                cancellationToken);
+            if (uploadResult.Error is not null)
+            {
+                _logger.LogWarning(
+                    "Profile picture upload after registration failed for user {UserID}: {Error}",
+                    user.UserID,
+                    uploadResult.Error);
+            }
         }
 
         return new RegistrationResult(
@@ -294,7 +333,7 @@ public sealed class AuthService
 
     private static bool IsValidRegistrationNumber(string registrationNo)
     {
-        // Pattern: XXXX-NUN-XXXX (4 digits, hyphen, NUN, hyphen, 4 digits)
+        // Pattern: XXX-NUN-XXXX (3 digits, hyphen, NUN, hyphen, 4 digits)
         if (string.IsNullOrWhiteSpace(registrationNo))
         {
             return false;
@@ -306,8 +345,8 @@ public sealed class AuthService
             return false;
         }
 
-        // First part: exactly 4 ASCII digits
-        if (parts[0].Length != 4 || !parts[0].All(IsAsciiDigit))
+        // First part: exactly 3 ASCII digits
+        if (parts[0].Length != 3 || !parts[0].All(IsAsciiDigit))
         {
             return false;
         }
