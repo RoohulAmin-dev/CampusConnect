@@ -45,6 +45,6 @@ Recorded from actual source. Each is labeled VERIFIED (confirmed in code), INFER
 
 ## Discrepancies found between documentation sources and code
 
-- `HANDOVER.md` references HEAD `ef030d5` with many community files uncommitted; actual HEAD is `0761817` and those community files are committed. Only `cc_card.dart` and `community_feed_page.dart` are currently modified. Treat source code as authoritative.
+- Git branch: `development`, HEAD `659135ae`. Working tree has uncommitted changes for the admin assign-representative feature.
 - API launch profile uses ports 5250/7250; Flutter `AppConfig` default and the README's older command use 5000. Use `API_BASE_URL` override.
 - `appsettings.json` has `Jwt` settings but no `ConnectionStrings` or `SigningKey`; those must be user-secrets/env.

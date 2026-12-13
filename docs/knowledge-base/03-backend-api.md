@@ -9,7 +9,7 @@ Role strings are exact: `Student`, `DepartmentRepresentative`, `Administrator`.
 
 | Method | Path | Access | Summary |
 |---|---|---|---|
-| POST | `/api/auth/register` | Anonymous | JSON: `universityCode` (max 30), `registrationNo` (max 40), `fullName` (max 120), `email` (max 150, email format), `password` (8-128). Creates a `Student` account with `Pending` status. 201 returns `userID`, `universityCode`, `registrationNo`, `email`, `accountStatus`, `message`. Errors: 404 university unavailable/inactive; 409 duplicate email/registration no; 500 student role missing. |
+| POST | `/api/auth/register` | Anonymous | JSON: `universityCode` (max 30), `registrationNo` (max 40), `fullName` (max 120), `email` (max 150, email format), `password` (8-128), optional `departmentID`. Creates a `Student` account with `Pending` status; validates department belongs to university and is active. 201 returns `userID`, `universityCode`, `registrationNo`, `email`, `accountStatus`, `message`. Errors: 404 university/department unavailable; 409 duplicate email/registration no; 500 student role missing. |
 | POST | `/api/auth/login` | Anonymous | JSON: `universityCode`, `email`, `password`. 200 returns `accessToken`, `tokenType` (`Bearer`), `expiresAtUtc`, `user` (`userID`, `fullName`, `email`, `registrationNo`, `universityCode`, `departmentID`, `roles`). 401 for pending/rejected accounts and invalid credentials. Only active + approved + supported role can log in. |
 | GET | `/api/users/me` | Any authenticated | Returns `userID`, `fullName`, `email`, `registrationNo`, `universityCode`, nullable `departmentID`, `roles`. 404 if user not found. |
 
@@ -22,6 +22,7 @@ All three require the `Administrator` role.
 | GET | `/api/admin/registrations/pending` | No body. Returns pending student registrations: `userID`, `fullName`, `email`, `registrationNo`, `universityCode`, nullable `departmentName`, `createdAt`. |
 | PATCH | `/api/admin/registrations/{id}/approve` | No body. Approves only a currently pending student. Returns `userID`, `accountStatus`, `isActive`, `updatedAt`. |
 | PATCH | `/api/admin/registrations/{id}/reject` | No body. Rejects a pending student and deactivates. Same decision fields. |
+| POST | `/api/admin/representatives` | Body: `userID`, `departmentID`. Assigns an approved active Student as a DepartmentRepresentative for the department. Returns `userID`, `roleName`, `departmentID`, `departmentName`, `updatedAt`. Error statuses: 404 user/department not found, 400 inactive department/mismatch/unapproved/not student role, 409 already representative. |
 
 Behavior: missing user -> 404; decision on non-pending registration -> 409; approval sets `Approved`/active; rejection sets `Rejected`/inactive. Decision + audit-log write are transactional. First admin is provisioned via `dotnet run -- --provision-admin` (CLI), not a public route. (VERIFIED from `AdministratorApprovalService`, `AdministratorProvisioner`.)
 
@@ -106,11 +107,11 @@ Project types: `Academic`, `Personal`, `Research`, `Startup`. Applications only 
 
 ## Authorization requirements summary (VERIFIED)
 
-- Anonymous: `POST /api/auth/register`, `POST /api/auth/login`.
+- Anonymous: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/departments`.
 - Any authenticated: `GET /api/users/me`, `GET /api/community/posts`, `GET /api/community/posts/{id}/comments`, `GET /api/marketplace/*` (browse/images), `GET /api/projects/*` (browse/skills/details/members).
 - Student: community writes (`POST posts`, `PUT/DELETE likes`, `POST comments`, `POST reports`), all complaint student routes, all marketplace write routes, all project write routes + `my-applications`/`my-teams`.
 - DepartmentRepresentative: `GET /api/complaints/department`, `PATCH /api/complaints/{id}/status`, `POST /api/complaints/{id}/responses` (restricted to own department).
-- Administrator: `GET/PATCH /api/admin/registrations/*`.
+- Administrator: `GET/PATCH /api/admin/registrations/*`, `POST /api/admin/representatives`.
 
 ## Unknowns
 

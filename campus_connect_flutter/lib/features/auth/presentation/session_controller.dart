@@ -80,7 +80,7 @@ class SessionController extends ChangeNotifier {
     required String fullName,
     required String email,
     required String password,
-    int? departmentId,
+    required int departmentId,
   }) {
     return _authService.register(
       universityCode: universityCode,

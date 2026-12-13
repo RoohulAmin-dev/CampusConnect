@@ -25,5 +25,6 @@ public sealed class RegisterRequest
     [StringLength(128, MinimumLength = 8)]
     public string Password { get; init; } = string.Empty;
 
-    public long? DepartmentID { get; init; }
+    [Required]
+    public long DepartmentID { get; init; }
 }

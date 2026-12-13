@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/admin/data/admin_approval_service.dart';
 import '../features/admin/presentation/admin_dashboard_page.dart';
+import '../features/admin/presentation/assign_representative_page.dart';
 import '../features/admin/presentation/pending_registrations_page.dart';
 import '../core/theme/theme_controller.dart';
 import '../core/widgets/cc_feedback.dart';
@@ -163,7 +164,10 @@ GoRouter createAppRouter({
           GoRoute(
             path: '/complaints/submit',
             builder: (context, state) =>
-                SubmitComplaintPage(complaintService: complaintService),
+                SubmitComplaintPage(
+                  complaintService: complaintService,
+                  sessionController: session,
+                ),
           ),
           GoRoute(
             path: '/complaints/department',
@@ -280,6 +284,14 @@ GoRouter createAppRouter({
             path: '/admin/registrations',
             builder: (context, state) =>
                 PendingRegistrationsPage(approvalService: adminApprovalService),
+          ),
+          GoRoute(
+            path: '/admin/representatives',
+            builder: (context, state) =>
+                DepartmentRepresentativeAssignmentPage(
+                  approvalService: adminApprovalService,
+                  sessionController: session,
+                ),
           ),
         ],
       ),

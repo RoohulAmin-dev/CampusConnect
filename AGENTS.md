@@ -46,7 +46,7 @@ All detailed, source-verified documentation lives under `docs/knowledge-base/`:
 5. **Authorization.** Enforce with `[Authorize]` / `[Authorize(Roles=...)]` on the API; mirror role gates in the Flutter router for UX only. API is authoritative.
 6. **Database.** No EF migrations exist. Do not change schema, apply migrations, or add migrations without explicit approval. Use hand-written SQL under `CampusConnect.API/Database/Scripts/`.
 7. **Secrets.** Never commit connection strings, JWT signing keys, passwords, or tokens. Use .NET user-secrets or environment variables (`ConnectionStrings:CampusConnectDb`, `Jwt:*`).
-8. **Preserve existing work.** Do not reset, clean, checkout, or discard existing uncommitted changes. Currently modified: `campus_connect_flutter/lib/core/widgets/cc_card.dart`, `campus_connect_flutter/lib/features/community/presentation/community_feed_page.dart`.
+8. **Preserve existing work.** Do not reset, clean, checkout, or discard existing uncommitted changes. Currently modified: `campus_connect_flutter/lib/core/widgets/cc_card.dart`, `campus_connect_flutter/lib/features/community/presentation/community_feed_page.dart`, plus uncommitted admin assign-representative feature changes (AdminController, AdministratorApprovalService, app_router, admin_approval_service) and new DTOs/pages.
 
 ## Rules to avoid unrelated refactoring
 

@@ -19,7 +19,8 @@ public enum RegistrationStatus
     UniversityUnavailable,
     Duplicate,
     StudentRoleUnavailable,
-    DepartmentUnavailable
+    DepartmentUnavailable,
+    InvalidRegistrationNumber
 }
 
 public sealed record RegistrationResult(
@@ -76,27 +77,38 @@ public sealed class AuthService
             return new RegistrationResult(RegistrationStatus.UniversityUnavailable);
         }
 
-        long? departmentId = null;
-        if (request.DepartmentID.HasValue)
+        if (request.DepartmentID <= 0)
         {
-            var department = await _dbContext.Departments
-                .AsNoTracking()
-                .SingleOrDefaultAsync(
-                    item => item.DepartmentID == request.DepartmentID.Value
-                        && item.UniversityID == university.UniversityID
-                        && item.IsActive,
-                    cancellationToken);
-
-            if (department is null)
-            {
-                return new RegistrationResult(RegistrationStatus.DepartmentUnavailable);
-            }
-
-            departmentId = department.DepartmentID;
+            return new RegistrationResult(RegistrationStatus.DepartmentUnavailable);
         }
 
+        var department = await _dbContext.Departments
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                item => item.DepartmentID == request.DepartmentID
+                    && item.UniversityID == university.UniversityID
+                    && item.IsActive,
+                cancellationToken);
+
+        if (department is null)
+        {
+            return new RegistrationResult(RegistrationStatus.DepartmentUnavailable);
+        }
+
+        var departmentId = department.DepartmentID;
+
         var email = request.Email.Trim().ToLowerInvariant();
-        var registrationNo = request.RegistrationNo.Trim();
+        var rawRegistrationNo = request.RegistrationNo.Trim();
+        
+        // Normalize registration number: uppercase the NUN segment
+        var registrationNo = NormalizeRegistrationNumber(rawRegistrationNo);
+        
+        // Validate registration number format: XXXX-NUN-XXXX
+        if (!IsValidRegistrationNumber(registrationNo))
+        {
+            return new RegistrationResult(RegistrationStatus.InvalidRegistrationNumber);
+        }
+        
         var normalizedEmail = email.ToUpperInvariant();
         var normalizedRegistrationNo = registrationNo.ToUpperInvariant();
 
@@ -266,6 +278,51 @@ public sealed class AuthService
             user.University.UniversityCode,
             user.DepartmentID,
             roles);
+
+    private static string NormalizeRegistrationNumber(string registrationNo)
+    {
+        var parts = registrationNo.Split('-');
+        if (parts.Length == 3)
+        {
+            return $"{parts[0]}-{parts[1].ToUpperInvariant()}-{parts[2]}";
+        }
+        return registrationNo;
+    }
+
+    private static bool IsValidRegistrationNumber(string registrationNo)
+    {
+        // Pattern: XXXX-NUN-XXXX (4 digits, hyphen, NUN, hyphen, 4 digits)
+        if (string.IsNullOrWhiteSpace(registrationNo))
+        {
+            return false;
+        }
+
+        var parts = registrationNo.Split('-');
+        if (parts.Length != 3)
+        {
+            return false;
+        }
+
+        // First part: exactly 4 digits
+        if (parts[0].Length != 4 || !parts[0].All(char.IsDigit))
+        {
+            return false;
+        }
+
+        // Middle part: must be NUN (case-insensitive, but normalized to uppercase)
+        if (!string.Equals(parts[1], "NUN", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        // Last part: exactly 4 digits
+        if (parts[2].Length != 4 || !parts[2].All(char.IsDigit))
+        {
+            return false;
+        }
+
+        return true;
+    }
 
     private static bool IsUniqueConstraintViolation(DbUpdateException exception)
     {

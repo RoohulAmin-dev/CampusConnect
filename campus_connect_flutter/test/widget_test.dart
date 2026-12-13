@@ -81,8 +81,8 @@ void main() {
         return http.Response(
           jsonEncode({
             'userID': 81,
-            'universityCode': 'UNI',
-            'registrationNo': 'STU-81',
+            'universityCode': 'NU-NOW',
+            'registrationNo': '0081-NUN-0081',
             'email': 'new.student@example.edu',
             'accountStatus': 'Pending',
             'message': 'Registration submitted. An administrator must approve the account before login.',
@@ -98,18 +98,19 @@ void main() {
     await tester.tap(find.text('Create an account'));
     await tester.pumpAndSettle();
 
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'UNI');
-    await tester.pumpAndSettle(); // Wait for departments to load
+    // University is preselected, departments should load automatically
+    await tester.pumpAndSettle();
     // Select a department from the dropdown
     await tester.tap(find.byKey(const Key('department-dropdown')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Computer Science (CS)').last);
     await tester.pumpAndSettle();
-    await tester.enterText(fields.at(1), 'STU-81');
-    await tester.enterText(fields.at(2), 'New Student');
-    await tester.enterText(fields.at(3), 'new.student@example.edu');
-    await tester.enterText(fields.at(4), 'secure-password');
+    
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), '0081-NUN-0081');
+    await tester.enterText(fields.at(1), 'New Student');
+    await tester.enterText(fields.at(2), 'new.student@example.edu');
+    await tester.enterText(fields.at(3), 'secure-password');
     await tester.ensureVisible(find.text('Create student account'));
     await tester.tap(find.text('Create student account'));
     await tester.pumpAndSettle();
@@ -247,7 +248,7 @@ void main() {
     await tester.tap(find.text('My Profile'));
     await tester.pumpAndSettle();
     expect(find.text('Registration number'), findsOneWidget);
-    expect(find.text('R-01'), findsOneWidget);
+    expect(find.text('0042-NUN-0042'), findsOneWidget);
     expect(find.text('CampusConnect ID'), findsOneWidget);
     expect(find.text('42'), findsOneWidget);
 
@@ -665,6 +666,24 @@ void main() {
           headers: {'content-type': 'application/json'},
         );
       }
+      if (request.url.path == '/api/departments') {
+        return http.Response(
+          jsonEncode([
+            {
+              'departmentID': 3,
+              'departmentName': 'IT Services',
+              'departmentCode': 'IT',
+            },
+            {
+              'departmentID': 4,
+              'departmentName': 'Facilities',
+              'departmentCode': 'FAC',
+            },
+          ]),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
       if (request.url.path == '/api/complaints/my') {
         listRequestCount++;
         return http.Response(
@@ -720,10 +739,16 @@ void main() {
     await tester.tap(find.text('Submit Complaint').first);
     await tester.pumpAndSettle();
 
+    // Select department from dropdown
+    await tester.ensureVisible(find.byKey(const Key('complaint-department-dropdown')));
+    await tester.tap(find.byKey(const Key('complaint-department-dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('IT Services (IT)').last);
+    await tester.pumpAndSettle();
+
     final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), '3');
-    await tester.enterText(fields.at(1), 'Wi-Fi access point issue');
-    await tester.enterText(fields.at(2), 'Connection drops in the library.');
+    await tester.enterText(fields.at(0), 'Wi-Fi access point issue');
+    await tester.enterText(fields.at(1), 'Connection drops in the library.');
     await tester.ensureVisible(find.byKey(const Key('complaint-category')));
     await tester.tap(find.byKey(const Key('complaint-category')));
     await tester.pumpAndSettle();
@@ -1165,8 +1190,8 @@ void main() {
         return http.Response(
           jsonEncode({
             'userID': 7,
-            'universityCode': 'UNI',
-            'registrationNo': 'R-01',
+            'universityCode': 'NU-NOW',
+            'registrationNo': '0007-NUN-0007',
             'email': 'student@example.edu',
             'accountStatus': 'Pending',
             'message': 'Registration submitted for approval.',
@@ -1185,11 +1210,12 @@ void main() {
       );
 
       final result = await authService.register(
-        universityCode: 'UNI',
-        registrationNo: 'R-01',
+        universityCode: 'NU-NOW',
+        registrationNo: '0007-NUN-0007',
         fullName: 'Test Student',
         email: 'student@example.edu',
         password: 'password-value',
+        departmentId: 1,
       );
 
       expect(result.accountStatus, 'Pending');
@@ -1352,8 +1378,8 @@ const _studentResponse = {
   'userID': 42,
   'fullName': 'Test Student',
   'email': 'student@example.edu',
-  'registrationNo': 'R-01',
-  'universityCode': 'UNI',
+  'registrationNo': '0042-NUN-0042',
+  'universityCode': 'NU-NOW',
   'departmentID': 3,
   'roles': ['Student'],
 };
@@ -1444,8 +1470,8 @@ final _pendingRegistrationResponse = {
   'userID': 71,
   'fullName': 'Pending Student',
   'email': 'pending.student@example.edu',
-  'registrationNo': 'STU-71',
-  'universityCode': 'UNI',
+  'registrationNo': '0071-NUN-0071',
+  'universityCode': 'NU-NOW',
   'departmentName': null,
   'createdAt': DateTime.utc(2026, 12, 1).toIso8601String(),
 };
@@ -1454,8 +1480,8 @@ final _pendingRegistrationResponseTwo = {
   'userID': 72,
   'fullName': 'Pending Student Two',
   'email': 'pending.student.two@example.edu',
-  'registrationNo': 'STU-72',
-  'universityCode': 'UNI',
+  'registrationNo': '0072-NUN-0072',
+  'universityCode': 'NU-NOW',
   'departmentName': 'Engineering',
   'createdAt': DateTime.utc(2026, 12, 2).toIso8601String(),
 };

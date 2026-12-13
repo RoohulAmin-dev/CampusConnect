@@ -37,6 +37,10 @@ public sealed class AuthController : ControllerBase
             {
                 message = "The selected department is invalid, inactive, or does not belong to the selected university."
             }),
+            RegistrationStatus.InvalidRegistrationNumber => BadRequest(new
+            {
+                message = "Registration number must be in format XXXX-NUN-XXXX (e.g., 242-NUN-0092)."
+            }),
             RegistrationStatus.Duplicate => Conflict(new
             {
                 message = "The email or registration number is already registered at this university."

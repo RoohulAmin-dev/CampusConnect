@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CampusConnect.API.Controllers;
 
 [ApiController]
-[Route("api/admin/registrations")]
+[Route("api/admin")]
 [Authorize(Roles = "Administrator")]
 public sealed class AdminController : ControllerBase
 {
@@ -18,7 +18,18 @@ public sealed class AdminController : ControllerBase
         _approvalService = approvalService;
     }
 
-    [HttpGet("pending")]
+    [HttpGet("students/eligible-for-representative")]
+    [ProducesResponseType(typeof(IReadOnlyList<EligibleStudentForRepresentativeDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<IReadOnlyList<EligibleStudentForRepresentativeDto>>> GetEligibleStudentsForRepresentative(
+        CancellationToken cancellationToken)
+    {
+        var result = await _approvalService.GetEligibleStudentsForRepresentativeAsync(cancellationToken);
+        return Ok(result.Students);
+    }
+
+    [HttpGet("registrations/pending")]
     [ProducesResponseType(typeof(IReadOnlyList<PendingRegistrationDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -30,7 +41,7 @@ public sealed class AdminController : ControllerBase
         return Ok(registrations);
     }
 
-    [HttpPatch("{id:long}/approve")]
+    [HttpPatch("registrations/{id:long}/approve")]
     [ProducesResponseType(typeof(RegistrationDecisionDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -42,7 +53,7 @@ public sealed class AdminController : ControllerBase
         CancellationToken cancellationToken) =>
         Decide(id, approve: true, cancellationToken);
 
-    [HttpPatch("{id:long}/reject")]
+    [HttpPatch("registrations/{id:long}/reject")]
     [ProducesResponseType(typeof(RegistrationDecisionDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -53,6 +64,63 @@ public sealed class AdminController : ControllerBase
         long id,
         CancellationToken cancellationToken) =>
         Decide(id, approve: false, cancellationToken);
+
+    [HttpPost("representatives")]
+    [ProducesResponseType(typeof(AssignRepresentativeResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AssignRepresentativeResponse>> AssignRepresentative(
+        AssignRepresentativeRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var administratorId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _approvalService.AssignRepresentativeAsync(
+            request.UserID,
+            request.DepartmentID,
+            administratorId,
+            HttpContext.Connection.RemoteIpAddress?.ToString(),
+            cancellationToken);
+
+        return result.Error switch
+        {
+            AssignRepresentativeError.UserNotFound => NotFound(new ProblemDetails
+            {
+                Title = "User not found."
+            }),
+            AssignRepresentativeError.DepartmentNotFound => NotFound(new ProblemDetails
+            {
+                Title = "Department not found."
+            }),
+            AssignRepresentativeError.DepartmentInactive => BadRequest(new ProblemDetails
+            {
+                Title = "Department is inactive."
+            }),
+            AssignRepresentativeError.UniversityMismatch => BadRequest(new ProblemDetails
+            {
+                Title = "Department does not belong to the user's university."
+            }),
+            AssignRepresentativeError.UserNotApproved => BadRequest(new ProblemDetails
+            {
+                Title = "User is not approved or active."
+            }),
+            AssignRepresentativeError.AlreadyRepresentative => Conflict(new ProblemDetails
+            {
+                Title = "User is already a department representative."
+            }),
+            AssignRepresentativeError.ConflictingRole => BadRequest(new ProblemDetails
+            {
+                Title = "User does not have the Student role or DepartmentRepresentative role is missing."
+            }),
+            _ => result.Response is null ? Problem() : StatusCode(StatusCodes.Status201Created, result.Response)
+        };
+    }
 
     private async Task<ActionResult<RegistrationDecisionDto>> Decide(
         long id,

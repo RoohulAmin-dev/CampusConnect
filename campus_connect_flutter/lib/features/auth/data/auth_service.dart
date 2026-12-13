@@ -89,7 +89,7 @@ class AuthService {
     required String fullName,
     required String email,
     required String password,
-    int? departmentId,
+    required int departmentId,
   }) async {
     final body = <String, dynamic>{
       'universityCode': universityCode.trim(),
@@ -97,10 +97,8 @@ class AuthService {
       'fullName': fullName.trim(),
       'email': email.trim(),
       'password': password,
+      'departmentID': departmentId,
     };
-    if (departmentId != null) {
-      body['departmentID'] = departmentId;
-    }
     final response = await _apiClient.post(
       'api/auth/register',
       body: body,

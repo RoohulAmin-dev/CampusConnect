@@ -61,98 +61,181 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           style: Theme.of(context).textTheme.headlineMedium
               ?.copyWith(fontWeight: FontWeight.w700),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         Text(
           'Manage the administrative work currently supported by CampusConnect.',
           style: Theme.of(context).textTheme.bodyLarge
               ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         if (_isLoading)
           const CcLoadingIndicator(message: 'Loading administrator tasks…')
         else if (_errorMessage != null)
           CcErrorState(message: _errorMessage!, onRetry: _loadPendingCount)
         else
-          CcCard(
-            padding: const EdgeInsets.all(24),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final compact = constraints.maxWidth < 560;
-                final summary = Row(
-                  children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        color: AppColors.indigoContainer,
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      child: const Icon(
-                        Icons.how_to_reg_outlined,
-                        color: AppColors.electricIndigo,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Pending Registrations',
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w700),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CcCard(
+                padding: const EdgeInsets.all(16),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact = constraints.maxWidth < 560;
+                    final summary = Row(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: AppColors.indigoContainer,
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _pendingCount == 0
-                                ? 'There are no student registrations to review.'
-                                : '$_pendingCount student ${_pendingCount == 1 ? 'registration' : 'registrations'} need review.',
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
+                          child: const Icon(
+                            Icons.how_to_reg_outlined,
+                            color: AppColors.electricIndigo,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Pending Registrations',
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _pendingCount == 0
+                                    ? 'There are no student registrations to review.'
+                                    : '$_pendingCount student ${_pendingCount == 1 ? 'registration' : 'registrations'} need review.',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+
+                    if (compact) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          summary,
+                          const SizedBox(height: 16),
+                          CcButton(
+                            label: 'Review registrations',
+                            icon: Icons.arrow_forward,
+                            expand: true,
+                            onPressed: () => context.go('/admin/registrations'),
                           ),
                         ],
-                      ),
-                    ),
-                  ],
-                );
+                      );
+                    }
 
-                if (compact) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      summary,
-                      const SizedBox(height: 20),
-                      CcButton(
-                        label: 'Review registrations',
-                        icon: Icons.arrow_forward,
-                        expand: true,
-                        onPressed: () => context.go('/admin/registrations'),
-                      ),
-                    ],
-                  );
-                }
+                    return Row(
+                      children: [
+                        Expanded(child: summary),
+                        const SizedBox(width: 16),
+                        CcButton(
+                          label: 'Review registrations',
+                          icon: Icons.arrow_forward,
+                          onPressed: () => context.go('/admin/registrations'),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+              CcCard(
+                padding: const EdgeInsets.all(16),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact = constraints.maxWidth < 560;
+                    final summary = Row(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: AppColors.indigoContainer,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.assignment_ind_outlined,
+                            color: AppColors.electricIndigo,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Manage Representatives',
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Assign Department Representatives from approved students.',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
 
-                return Row(
-                  children: [
-                    Expanded(child: summary),
-                    const SizedBox(width: 20),
-                    CcButton(
-                      label: 'Review registrations',
-                      icon: Icons.arrow_forward,
-                      onPressed: () => context.go('/admin/registrations'),
-                    ),
-                  ],
-                );
-              },
-            ),
+                    if (compact) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          summary,
+                          const SizedBox(height: 16),
+                          CcButton(
+                            label: 'Manage representatives',
+                            icon: Icons.arrow_forward,
+                            expand: true,
+                            onPressed: () => context.go('/admin/representatives'),
+                          ),
+                        ],
+                      );
+                    }
+
+                    return Row(
+                      children: [
+                        Expanded(child: summary),
+                        const SizedBox(width: 16),
+                        CcButton(
+                          label: 'Manage representatives',
+                          icon: Icons.arrow_forward,
+                          onPressed: () => context.go('/admin/representatives'),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         Text(
-          'Only tasks backed by the current API are shown here. Additional admin workflows need corresponding backend support before they can be enabled.',
+          'Administrator workflows are limited to currently implemented API endpoints.',
           style: Theme.of(context).textTheme.bodySmall
               ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),

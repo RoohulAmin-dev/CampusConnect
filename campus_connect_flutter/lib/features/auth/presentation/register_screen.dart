@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/cc_button.dart';
@@ -22,7 +23,6 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _universityCode = TextEditingController();
   final _registrationNo = TextEditingController();
   final _fullName = TextEditingController();
   final _email = TextEditingController();
@@ -39,8 +39,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Department? _selectedDepartment;
 
   @override
+  void initState() {
+    super.initState();
+    _loadDepartments();
+  }
+
+  @override
   void dispose() {
-    _universityCode.dispose();
     _registrationNo.dispose();
     _fullName.dispose();
     _email.dispose();
@@ -48,17 +53,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  Future<void> _loadDepartments(String universityCode) async {
-    final trimmedCode = universityCode.trim();
-    if (trimmedCode.isEmpty) {
-      setState(() {
-        _departments = const [];
-        _selectedDepartment = null;
-        _departmentError = null;
-      });
-      return;
-    }
-
+  Future<void> _loadDepartments() async {
     setState(() {
       _isLoadingDepartments = true;
       _departmentError = null;
@@ -67,7 +62,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       final departments = await widget.session.apiClient.getList(
         'api/departments',
-        queryParameters: {'universityCode': trimmedCode},
+        queryParameters: {'universityCode': AppConfig.universityCode},
       );
       if (!mounted) return;
       final parsed = departments.map(Department.fromJson).toList(growable: false);
@@ -98,21 +93,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  void _onUniversityCodeChanged(String value) {
-    final trimmed = value.trim();
-    if (trimmed.length >= 2) {
-      _loadDepartments(trimmed);
-    } else {
-      setState(() {
-        _departments = const [];
-        _selectedDepartment = null;
-        _departmentError = null;
-      });
-    }
-  }
-
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
+    
+    // Validate department selection is required
+    if (_selectedDepartment == null) {
+      if (_departments.isEmpty) {
+        setState(() => _errorMessage = 'No departments available. Please contact administration.');
+      } else if (_departmentError != null) {
+        setState(() => _errorMessage = 'Unable to load departments. Please try again.');
+      } else {
+        setState(() => _errorMessage = 'Please select a department.');
+      }
+      return;
+    }
+
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
@@ -121,13 +116,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
+      // Normalize registration number: trim and uppercase NUN segment
+      final normalizedRegNo = _normalizeRegistrationNo(_registrationNo.text);
       final result = await widget.session.register(
-        universityCode: _universityCode.text,
-        registrationNo: _registrationNo.text,
+        universityCode: AppConfig.universityCode,
+        registrationNo: normalizedRegNo,
         fullName: _fullName.text,
         email: _email.text,
         password: _password.text,
-        departmentId: _selectedDepartment?.departmentId,
+        departmentId: _selectedDepartment!.departmentId,
       );
       if (!mounted) return;
       setState(() {
@@ -207,17 +204,43 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          CcTextField(
-                            controller: _universityCode,
-                            label: 'University code',
-                            textCapitalization: TextCapitalization.characters,
-                            prefixIcon: Icons.account_balance_outlined,
-                            textInputAction: TextInputAction.next,
-                            onChanged: _onUniversityCodeChanged,
-                            validator: (value) => _required(
-                              value,
-                              'Enter your university code.',
-                              maxLength: 30,
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.3),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.account_balance_outlined,
+                                  color: Theme.of(context).colorScheme.primary,
+                                  size: 24,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        AppConfig.universityName,
+                                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Text(
+                                        'University Code: ${AppConfig.universityCode}',
+                                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -226,13 +249,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           CcTextField(
                             controller: _registrationNo,
                             label: 'Registration number',
+                            hint: 'Example: 242-NUN-0092',
                             prefixIcon: Icons.badge_outlined,
                             textInputAction: TextInputAction.next,
-                            validator: (value) => _required(
-                              value,
-                              'Enter your registration number.',
-                              maxLength: 40,
-                            ),
+                            validator: _validateRegistrationNo,
                           ),
                           const SizedBox(height: 16),
                           CcTextField(
@@ -250,7 +270,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           const SizedBox(height: 16),
                           CcTextField(
                             controller: _email,
-                            label: 'University email',
+                            label: 'Email',
                             keyboardType: TextInputType.emailAddress,
                             autofillHints: const [AutofillHints.email],
                             prefixIcon: Icons.mail_outline,
@@ -362,7 +382,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Widget _buildDepartmentField(BuildContext context) {
     if (_departments.isEmpty && !_isLoadingDepartments && _departmentError == null) {
-      return const SizedBox.shrink();
+      return const Padding(
+        padding: EdgeInsets.only(bottom: 8),
+        child: CcInlineError(message: 'No departments found for this university.'),
+      );
     }
 
     return Column(
@@ -384,9 +407,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
             initialValue: _selectedDepartment,
             isExpanded: true,
             decoration: InputDecoration(
-              labelText: 'Department (optional)',
+              labelText: 'Department',
               prefixIcon: const Icon(Icons.school_outlined),
-              helperText: 'Select your department if applicable',
+              helperText: 'Select your department',
             ),
             items: [
               for (final department in _departments)
@@ -397,8 +420,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ],
             onChanged: (value) => setState(() => _selectedDepartment = value),
             validator: (value) {
-              if (_departments.isNotEmpty && value == null) {
-                return 'Please select a department or clear the university code to skip.';
+              if (value == null) {
+                return 'Please select a department.';
               }
               return null;
             },
@@ -486,10 +509,38 @@ String? _required(String? value, String message, {required int maxLength}) {
   return null;
 }
 
+String? _validateRegistrationNo(String? value) {
+  final requiredError = _required(
+    value,
+    'Enter your registration number.',
+    maxLength: 40,
+  );
+  if (requiredError != null) return requiredError;
+  
+  final trimmed = value!.trim();
+  // Pattern: XXXX-NUN-XXXX (4 digits, hyphen, NUN, hyphen, 4 digits)
+  // Case-insensitive for NUN
+  final pattern = RegExp(r'^\d{4}-[Nn][Uu][Nn]-\d{4}$');
+  if (!pattern.hasMatch(trimmed)) {
+    return 'Registration number must be in format XXXX-NUN-XXXX (e.g., 242-NUN-0092).';
+  }
+  return null;
+}
+
+String _normalizeRegistrationNo(String value) {
+  final trimmed = value.trim();
+  // Split by hyphen and uppercase the middle segment (NUN)
+  final parts = trimmed.split('-');
+  if (parts.length == 3) {
+    return '${parts[0]}-${parts[1].toUpperCase()}-${parts[2]}';
+  }
+  return trimmed;
+}
+
 String? _validateEmail(String? value) {
   final requiredError = _required(
     value,
-    'Enter your university email.',
+    'Enter your email address.',
     maxLength: 150,
   );
   if (requiredError != null) return requiredError;

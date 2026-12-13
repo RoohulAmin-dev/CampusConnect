@@ -56,6 +56,7 @@ class _CampusShellState extends State<CampusShell> {
       '/profile' => 'My Profile',
       '/settings' => 'Settings',
       '/admin/registrations' => 'Pending Registrations',
+      '/admin/representatives' => 'Manage Representatives',
       _ => 'CampusConnect',
     };
   }

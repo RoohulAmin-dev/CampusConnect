@@ -97,6 +97,45 @@ void main() {
       'responseText': 'A technician has been assigned.',
     });
   });
+
+  test('submitComplaint sends department selection and parses response', () async {
+    late http.Request capturedRequest;
+    final service = _service(credentialStore, (request) async {
+      capturedRequest = request as http.Request;
+      return http.Response(
+        jsonEncode({
+          'complaintID': 20,
+          'departmentID': 5,
+          'departmentName': 'Computer Science',
+          'title': 'Wi-Fi issue',
+          'description': 'Connection drops',
+          'category': 'IT',
+          'priority': 'Normal',
+          'status': 'Submitted',
+          'createdAt': '2026-12-10T10:00:00Z',
+        }),
+        201,
+      );
+    });
+
+    final complaint = await service.submitComplaint(
+      departmentId: 5,
+      title: '  Wi-Fi issue  ',
+      description: '  Connection drops  ',
+      category: 'IT',
+    );
+
+    expect(capturedRequest.method, 'POST');
+    expect(capturedRequest.url.path, '/api/complaints');
+    expect(jsonDecode(capturedRequest.body), {
+      'departmentID': 5,
+      'title': 'Wi-Fi issue',
+      'description': 'Connection drops',
+      'category': 'IT',
+    });
+    expect(complaint.id, 20);
+    expect(complaint.title, 'Wi-Fi issue');
+  });
 }
 
 const _departmentComplaint = {

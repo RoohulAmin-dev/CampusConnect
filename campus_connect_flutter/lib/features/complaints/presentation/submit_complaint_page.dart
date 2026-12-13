@@ -6,13 +6,20 @@ import '../../../core/widgets/cc_button.dart';
 import '../../../core/widgets/cc_card.dart';
 import '../../../core/widgets/cc_feedback.dart';
 import '../../../core/widgets/cc_text_field.dart';
+import '../../auth/models/department.dart';
+import '../../auth/presentation/session_controller.dart';
 import '../data/complaint_service.dart';
 import '../data/complaint_values.dart';
 
 class SubmitComplaintPage extends StatefulWidget {
-  const SubmitComplaintPage({required this.complaintService, super.key});
+  const SubmitComplaintPage({
+    required this.complaintService,
+    required this.sessionController,
+    super.key,
+  });
 
   final ComplaintService complaintService;
+  final SessionController sessionController;
 
   @override
   State<SubmitComplaintPage> createState() => _SubmitComplaintPageState();
@@ -20,26 +27,82 @@ class SubmitComplaintPage extends StatefulWidget {
 
 class _SubmitComplaintPageState extends State<SubmitComplaintPage> {
   final _formKey = GlobalKey<FormState>();
-  final _departmentIdController = TextEditingController();
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   String? _category;
   String? _errorMessage;
   bool _isSubmitting = false;
 
+  List<Department> _departments = const [];
+  bool _isLoadingDepartments = false;
+  String? _departmentError;
+  Department? _selectedDepartment;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDepartments();
+  }
+
   @override
   void dispose() {
-    _departmentIdController.dispose();
     _titleController.dispose();
     _descriptionController.dispose();
     super.dispose();
   }
 
+  Future<void> _loadDepartments() async {
+    final universityCode = widget.sessionController.user?.universityCode;
+    if (universityCode == null || universityCode.isEmpty) {
+      setState(() {
+        _departments = const [];
+        _departmentError = 'Unable to determine university.';
+        _isLoadingDepartments = false;
+      });
+      return;
+    }
+
+    setState(() {
+      _isLoadingDepartments = true;
+      _departmentError = null;
+    });
+
+    try {
+      final departments = await widget.sessionController.apiClient.getList(
+        'api/departments',
+        queryParameters: {'universityCode': universityCode},
+      );
+      if (!mounted) return;
+      final parsed = departments.map(Department.fromJson).toList(growable: false);
+      setState(() {
+        _departments = parsed;
+        _isLoadingDepartments = false;
+      });
+    } on ApiException catch (exception) {
+      if (!mounted) return;
+      setState(() {
+        _departments = const [];
+        _departmentError = exception.message;
+        _isLoadingDepartments = false;
+      });
+    } on FormatException catch (exception) {
+      if (!mounted) return;
+      setState(() {
+        _departments = const [];
+        _departmentError = exception.message;
+        _isLoadingDepartments = false;
+      });
+    }
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    final departmentId = int.parse(_departmentIdController.text.trim());
     final category = _category;
     if (category == null) return;
+    if (_selectedDepartment == null) {
+      setState(() => _errorMessage = 'Please select a department.');
+      return;
+    }
 
     setState(() {
       _isSubmitting = true;
@@ -47,7 +110,7 @@ class _SubmitComplaintPageState extends State<SubmitComplaintPage> {
     });
     try {
       await widget.complaintService.submitComplaint(
-        departmentId: departmentId,
+        departmentId: _selectedDepartment!.departmentId,
         title: _titleController.text,
         description: _descriptionController.text,
         category: category,
@@ -103,29 +166,7 @@ class _SubmitComplaintPageState extends State<SubmitComplaintPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    CcTextField(
-                      key: const Key('complaint-department-id'),
-                      controller: _departmentIdController,
-                      label: 'Department ID',
-                      hint: 'Enter the numeric department ID',
-                      keyboardType: TextInputType.number,
-                      prefixIcon: Icons.account_balance_outlined,
-                      validator: (value) {
-                        final id = int.tryParse(value?.trim() ?? '');
-                        if (id == null || id <= 0) {
-                          return 'Enter a valid department ID.';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      'The current API does not provide a department directory. '
-                      'Use an active department ID from your university.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+                    _buildDepartmentField(context),
                     const SizedBox(height: 18),
                     DropdownButtonFormField<String>(
                       key: const Key('complaint-category'),
@@ -214,6 +255,56 @@ class _SubmitComplaintPageState extends State<SubmitComplaintPage> {
           return SingleChildScrollView(child: content);
         }
         return content;
+      },
+    );
+  }
+
+  Widget _buildDepartmentField(BuildContext context) {
+    if (_isLoadingDepartments) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_departmentError != null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: CcInlineError(message: _departmentError!),
+      );
+    }
+
+    if (_departments.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Text('No departments available for your university.'),
+      );
+    }
+
+    return DropdownButtonFormField<Department>(
+      key: const Key('complaint-department-dropdown'),
+      initialValue: _selectedDepartment,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: 'Department',
+        prefixIcon: const Icon(Icons.school_outlined),
+        helperText: 'Select the department for this complaint',
+      ),
+      items: [
+        for (final department in _departments)
+          DropdownMenuItem<Department>(
+            value: department,
+            child: Text('${department.departmentName} (${department.departmentCode})'),
+          ),
+      ],
+      onChanged: _isSubmitting
+          ? null
+          : (value) => setState(() => _selectedDepartment = value),
+      validator: (value) {
+        if (value == null) {
+          return 'Please select a department.';
+        }
+        return null;
       },
     );
   }

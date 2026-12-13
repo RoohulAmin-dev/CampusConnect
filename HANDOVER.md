@@ -517,7 +517,7 @@ change. The SQL migration was not included in live database testing.
 
 ### Git state observed before adding this file
 
-Branch `main`, HEAD `ef030d5` (`MVP is finalized and the first functional
+Branch `development`, HEAD `659135ae` (`feat: add department selection during student registration`). Working tree has uncommitted admin assign-representative changes.
 CampusConnect is prepared successfully.`). The following work was already
 uncommitted and is not part of this handover change:
 

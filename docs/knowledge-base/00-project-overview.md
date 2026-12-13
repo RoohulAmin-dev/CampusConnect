@@ -42,10 +42,10 @@ This knowledge base is based on the actual source in `CampusConnect.API/` and `c
 
 ## Repository state at documentation time
 
-- Git branch: `main`, HEAD `0761817` ("MVP with extra features such as like, comments, filter options...").
+- Git branch: `development`, HEAD `659135ae` ("feat: add department selection during student registration"). Working tree has uncommitted changes (admin assign-representative feature, admin approval service, router, admin approval service flutter).
 - Working tree has 2 modified files: `campus_connect_flutter/lib/core/widgets/cc_card.dart` and `campus_connect_flutter/lib/features/community/presentation/community_feed_page.dart`.
 - No untracked files.
-- Note: `HANDOVER.md` references HEAD `ef030d5` and lists many community files as uncommitted; those files are committed at HEAD `0761817`. Treat the source code, not HANDOVER.md, as authoritative for the current tree.
+- Note: HANDOVER.md may reference older HEAD; source code is authoritative for the current tree.
 
 ## What this knowledge base is NOT
 

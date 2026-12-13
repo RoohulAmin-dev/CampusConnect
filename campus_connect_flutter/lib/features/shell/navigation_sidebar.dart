@@ -38,6 +38,11 @@ class NavigationSidebar extends StatelessWidget {
               Icons.how_to_reg_outlined,
               '/admin/registrations',
             ),
+            _Destination(
+              'Manage Representatives',
+              Icons.assignment_ind_outlined,
+              '/admin/representatives',
+            ),
             _Destination('My Profile', Icons.person_outline, '/profile'),
             _Destination('Settings', Icons.settings_outlined, '/settings'),
           ]
