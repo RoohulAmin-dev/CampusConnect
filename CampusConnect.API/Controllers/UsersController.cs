@@ -41,6 +41,44 @@ public sealed class UsersController : ControllerBase
         return Ok(user);
     }
 
+    [HttpPut("me/profile")]
+    [ProducesResponseType(typeof(PublicUserProfileResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PublicUserProfileResponse>> UpdateProfile(
+        UpdateUserProfileRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _userService.UpdateProfileAsync(userId, request, cancellationToken);
+
+        if (result.Error == ProfileUpdateError.UserNotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Error == ProfileUpdateError.InvalidSkills)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Invalid skills.",
+                Detail = "One or more selected skills are unavailable."
+            });
+        }
+
+        if (result.Profile is null)
+        {
+            return Problem();
+        }
+
+        return Ok(result.Profile);
+    }
+
     [HttpPost("me/profile-image")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaximumMultipartBodySize)]
@@ -128,6 +166,32 @@ public sealed class UsersController : ControllerBase
         }
 
         return File(image.Content, image.ContentType);
+    }
+
+    [HttpGet("{userId:long}/public-profile")]
+    [ProducesResponseType(typeof(PublicUserProfileResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PublicUserProfileResponse>> GetPublicProfile(
+        long userId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var requesterUserId))
+        {
+            return Unauthorized();
+        }
+
+        var profile = await _userService.GetPublicProfileAsync(
+            requesterUserId,
+            userId,
+            cancellationToken);
+
+        if (profile is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(profile);
     }
 
     private bool TryGetUserId(out long userId)

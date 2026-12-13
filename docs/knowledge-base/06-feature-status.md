@@ -18,20 +18,20 @@ These labels describe source-code state, not live verification against a running
 | Marketplace | Core workflows implemented | Browse/search/filter, view listing+images, create listings, upload images (max 5 MiB, JPEG/PNG/WebP), edit own listings, update status, view own listings. | No purchase, payment, or buyer/seller messaging. `ContactPhone` column exists in SQL but not exposed by API. Images stored on API host disk only. |
 | ProjectMates | Core workflows implemented | Browse/search/filter by skill, view details/members, create projects, apply, view own applications/teams, accept/reject applications (creator). | Application withdrawal, project status management (Completed/Cancelled) not exposed. |
 | Overview | Partially implemented | Role-appropriate posts/projects/listings/complaints, quick actions, activity. | Campus events, official announcement management, trending topics are informational placeholders without supporting endpoints. |
-| Profile & Settings | Implemented (profile picture upload/replace + retrieval; rest read-only) | Profile shows session account details and an authenticated avatar; users can upload/replace their own profile picture (JPEG/PNG/WebP, max 5 MB) from the profile page, reflected in sidebar/header avatars. Settings: account details, light/dark theme (in-memory), sign-out. | No other profile-edit or account-settings API (name/email/etc. not editable). No picture delete endpoint (replace by uploading again). Theme not persisted. |
+| Profile & Settings | Implemented (profile picture upload/replace + retrieval, public profiles, profile editing; account fields read-only) | Own profile shows session account details, an authenticated avatar, uploaded/replaced profile picture, and public details (degree program, semester, graduation year, bio, skills) with an Edit Profile form (`PUT /api/users/me/profile`). Other students' same-university public profiles are viewable (`GET /api/users/{userId}/public-profile`, safe fields only) via ProjectMates team-member rows (`/users/{userId}`). Settings: account details, light/dark theme (in-memory), sign-out. | Community post/comment and Marketplace listing DTOs expose author/seller names only (no user ID), so no tap-through to public profiles there yet. No picture delete endpoint (replace by uploading again). Name/email/department/roles not editable. Theme not persisted. |
 | Notifications | Not implemented | `Notifications` table + `Notification` entity exist; `NotificationService` exists (empty file) but is not registered; `NotificationsController` is empty; no routes. Shell button shows "Notifications are not available yet." | No working notification feature. |
 
 ## API surface completeness (VERIFIED)
 
-Implemented controllers with routes: `Auth`, `Admin` (registrations, representatives, eligible-student list), `Community`, `Complaints`, `ComplaintRepresentatives`, `Marketplace`, `Projects`, `Users` (`/me`, `POST /me/profile-image`, `GET /{userId}/profile-image`).
+Implemented controllers with routes: `Auth`, `Admin` (registrations, representatives, eligible-student list), `Community`, `Complaints`, `ComplaintRepresentatives`, `Marketplace`, `Projects`, `Users` (`/me`, `PUT /me/profile`, `POST /me/profile-image`, `GET /{userId}/profile-image`, `GET /{userId}/public-profile`).
 
 Empty controllers (no routes): `NotificationsController`, `SkillsController`. (Project skills served via `GET /api/projects/skills`.)
 
 ## Database schema coverage (VERIFIED from entities)
 
-Tables with API support: Universities, Departments, Roles, Users, UserRoles, Posts, PostComments, PostLikes, ContentReports, Complaints, ComplaintHistory, ComplaintResponses, MarketplaceCategories, MarketplaceListings, ListingImages, Skills, Projects, ProjectRequiredSkills, ProjectApplications, ProjectMembers, AuditLog.
+Tables with API support: Universities, Departments, Roles, Users, UserRoles, StudentProfiles, StudentSkills, Posts, PostComments, PostLikes, ContentReports, Complaints, ComplaintHistory, ComplaintResponses, MarketplaceCategories, MarketplaceListings, ListingImages, Skills, Projects, ProjectRequiredSkills, ProjectApplications, ProjectMembers, AuditLog.
 
-Tables present but NOT exposed by current API routes: `PostAttachments`, `ComplaintAttachments`, `StudentSkills`, `Notifications`.
+Tables present but NOT exposed by current API routes: `PostAttachments`, `ComplaintAttachments`, `Notifications`.
 
 ## Migration / data requirements
 

@@ -29,7 +29,10 @@ import '../features/community/presentation/community_feed_page.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/session_controller.dart';
+import '../features/profile/data/user_profile_service.dart';
+import '../features/profile/presentation/edit_profile_page.dart';
 import '../features/profile/presentation/profile_page.dart';
+import '../features/profile/presentation/public_profile_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/shell/campus_shell.dart';
 
@@ -42,6 +45,7 @@ GoRouter createAppRouter({
   required MarketplaceService marketplaceService,
   required ProjectMatesService projectMatesService,
 }) {
+  final userProfileService = UserProfileService(session.apiClient);
   return GoRouter(
     initialLocation: '/splash',
     refreshListenable: session,
@@ -270,7 +274,37 @@ GoRouter createAppRouter({
               if (user == null) {
                 return const Scaffold(body: CcLoadingIndicator());
               }
-              return ProfilePage(session: session);
+              return ProfilePage(
+                session: session,
+                userProfileService: userProfileService,
+              );
+            },
+          ),
+          GoRoute(
+            path: '/profile/edit',
+            builder: (context, state) {
+              if (session.user == null) {
+                return const Scaffold(body: CcLoadingIndicator());
+              }
+              return EditProfilePage(
+                session: session,
+                userProfileService: userProfileService,
+              );
+            },
+          ),
+          GoRoute(
+            path: '/users/:userId',
+            builder: (context, state) {
+              final userId =
+                  int.tryParse(state.pathParameters['userId'] ?? '');
+              if (userId == null || session.user == null) {
+                return const Scaffold(body: CcLoadingIndicator());
+              }
+              return PublicProfilePage(
+                session: session,
+                userProfileService: userProfileService,
+                userId: userId,
+              );
             },
           ),
           GoRoute(

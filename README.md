@@ -151,7 +151,7 @@ Status below reflects the source code at the time of writing — see [`docs/know
 | Marketplace (listings, search, photo uploads) | ✅ Core workflows implemented |
 | ProjectMates (browse, create, apply, accept/reject) | ✅ Core workflows implemented |
 | Overview dashboard | 🟡 Partially implemented (some placeholder cards) |
-| Profile & settings | 🟡 Profile picture upload/replace implemented; other account fields read-only |
+| Profile & settings | 🟡 Profile picture upload/replace, public profiles, and profile editing implemented; account fields read-only |
 | Notifications | ⬜ Not implemented yet (database table exists; no service/endpoints/UI) |
 
 \* The `Category` column is verified present in the development database; its companion filtered index is absent. Details in [`Database/Docs/MigrationLog.md`](Database/Docs/MigrationLog.md). The current snapshot has been content-verified against the live schema but has not yet been restore-tested on a fresh database.

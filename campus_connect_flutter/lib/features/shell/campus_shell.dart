@@ -55,6 +55,8 @@ class _CampusShellState extends State<CampusShell> {
       _ when widget.path.startsWith('/projectmates/projects/') =>
         'Project Details',
       '/profile' => 'My Profile',
+      '/profile/edit' => 'Edit Profile',
+      _ when widget.path.startsWith('/users/') => 'Student Profile',
       '/settings' => 'Settings',
       '/admin/registrations' => 'Pending Registrations',
       '/admin/representatives' => 'Manage Representatives',

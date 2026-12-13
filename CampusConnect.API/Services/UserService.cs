@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using CampusConnect.API.Data;
 using CampusConnect.API.DTOs.Users;
+using CampusConnect.API.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusConnect.API.Services;
@@ -8,6 +9,8 @@ namespace CampusConnect.API.Services;
 public sealed class UserService
 {
     private const string ImageStorageKeyPrefix = "profile-images/";
+    private const string ApprovedStatus = "Approved";
+    private const string DefaultSkillProficiency = "Intermediate";
     public const int MaximumImageSizeBytes = 5 * 1024 * 1024;
 
     private readonly CampusConnectDbContext _dbContext;
@@ -62,6 +65,190 @@ public sealed class UserService
                     ? null
                     : BuildProfileImageUrl(user.UserID),
                 user.Roles);
+    }
+
+    public async Task<PublicUserProfileResponse?> GetPublicProfileAsync(
+        long requesterUserId,
+        long targetUserId,
+        CancellationToken cancellationToken)
+    {
+        var requesterUniversityId = await _dbContext.Users
+            .AsNoTracking()
+            .Where(user => user.UserID == requesterUserId)
+            .Select(user => (long?)user.UniversityID)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (requesterUniversityId is null)
+        {
+            return null;
+        }
+
+        var isVisible = await _dbContext.Users
+            .AsNoTracking()
+            .AnyAsync(
+                user => user.UserID == targetUserId
+                    && user.UniversityID == requesterUniversityId.Value
+                    && user.IsActive
+                    && user.AccountStatus == ApprovedStatus,
+                cancellationToken);
+
+        if (!isVisible)
+        {
+            return null;
+        }
+
+        return await FetchPublicProfileAsync(
+            requesterUniversityId.Value,
+            targetUserId,
+            cancellationToken);
+    }
+
+    public async Task<ProfileUpdateResult> UpdateProfileAsync(
+        long userId,
+        UpdateUserProfileRequest request,
+        CancellationToken cancellationToken)
+    {
+        List<int>? distinctSkillIds = null;
+        if (request.SkillIDs is not null)
+        {
+            distinctSkillIds = request.SkillIDs.Distinct().ToList();
+            if (distinctSkillIds.Count > 0)
+            {
+                var validSkillCount = await _dbContext.Skills
+                    .AsNoTracking()
+                    .CountAsync(
+                        skill => distinctSkillIds.Contains(skill.SkillID) && skill.IsActive,
+                        cancellationToken);
+                if (validSkillCount != distinctSkillIds.Count)
+                {
+                    return new(null, ProfileUpdateError.InvalidSkills);
+                }
+            }
+        }
+
+        var user = await _dbContext.Users
+            .Include(user => user.StudentProfile)
+            .Include(user => user.StudentSkills)
+            .SingleOrDefaultAsync(user => user.UserID == userId, cancellationToken);
+
+        if (user is null)
+        {
+            return new(null, ProfileUpdateError.UserNotFound);
+        }
+
+        var profile = user.StudentProfile;
+        if (profile is null)
+        {
+            profile = new StudentProfile
+            {
+                UserID = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+            _dbContext.StudentProfiles.Add(profile);
+            user.StudentProfile = profile;
+        }
+
+        profile.Bio = TrimOrNull(request.Bio);
+        profile.DegreeProgram = TrimOrNull(request.DegreeProgram);
+        profile.Semester = request.Semester;
+        profile.GraduationYear = request.GraduationYear;
+        profile.UpdatedAt = DateTime.UtcNow;
+        user.UpdatedAt = DateTime.UtcNow;
+
+        if (distinctSkillIds is not null)
+        {
+            var desiredSkillIds = distinctSkillIds.ToHashSet();
+            var toRemove = user.StudentSkills
+                .Where(skill => !desiredSkillIds.Contains(skill.SkillID))
+                .ToList();
+            _dbContext.StudentSkills.RemoveRange(toRemove);
+            foreach (var removed in toRemove)
+            {
+                user.StudentSkills.Remove(removed);
+            }
+
+            var existingSkillIds = user.StudentSkills
+                .Select(skill => skill.SkillID)
+                .ToHashSet();
+            foreach (var skillId in distinctSkillIds)
+            {
+                if (!existingSkillIds.Contains(skillId))
+                {
+                    _dbContext.StudentSkills.Add(new StudentSkill
+                    {
+                        UserID = userId,
+                        SkillID = skillId,
+                        ProficiencyLevel = DefaultSkillProficiency,
+                        CreatedAt = DateTime.UtcNow
+                    });
+                }
+            }
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var updated = await FetchPublicProfileAsync(
+            user.UniversityID,
+            userId,
+            cancellationToken);
+        return new(updated, null);
+    }
+
+    private async Task<PublicUserProfileResponse?> FetchPublicProfileAsync(
+        long universityId,
+        long userId,
+        CancellationToken cancellationToken)
+    {
+        var user = await _dbContext.Users
+            .AsNoTracking()
+            .Where(user => user.UserID == userId && user.UniversityID == universityId)
+            .Select(user => new
+            {
+                user.UserID,
+                user.FullName,
+                user.ProfileImageUrl,
+                DepartmentName = user.Department != null
+                    ? user.Department.DepartmentName
+                    : null,
+                UniversityName = user.University.UniversityName,
+                DegreeProgram = user.StudentProfile != null
+                    ? user.StudentProfile.DegreeProgram
+                    : null,
+                Semester = user.StudentProfile != null
+                    ? user.StudentProfile.Semester
+                    : null,
+                GraduationYear = user.StudentProfile != null
+                    ? user.StudentProfile.GraduationYear
+                    : null,
+                Bio = user.StudentProfile != null ? user.StudentProfile.Bio : null,
+                Skills = user.StudentSkills
+                    .Where(skill => skill.Skill.IsActive)
+                    .Select(skill => skill.Skill.SkillName)
+                    .ToArray()
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return user is null
+            ? null
+            : new PublicUserProfileResponse(
+                user.UserID,
+                user.FullName,
+                user.ProfileImageUrl is null
+                    ? null
+                    : BuildProfileImageUrl(user.UserID),
+                user.DepartmentName,
+                user.UniversityName,
+                user.DegreeProgram,
+                user.Semester,
+                user.GraduationYear,
+                user.Bio,
+                user.Skills.OrderBy(skill => skill, StringComparer.Ordinal).ToArray());
+    }
+
+    private static string? TrimOrNull(string? value)
+    {
+        var trimmed = value?.Trim();
+        return string.IsNullOrEmpty(trimmed) ? null : trimmed;
     }
 
     public async Task<ProfileImageUploadResult> UploadProfileImageAsync(
@@ -515,3 +702,13 @@ public sealed record ProfileImageUploadResult(
 public sealed record ProfileImageContent(
     byte[] Content,
     string ContentType);
+
+public enum ProfileUpdateError
+{
+    UserNotFound,
+    InvalidSkills
+}
+
+public sealed record ProfileUpdateResult(
+    PublicUserProfileResponse? Profile,
+    ProfileUpdateError? Error);

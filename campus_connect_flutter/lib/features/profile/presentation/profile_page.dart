@@ -6,13 +6,22 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/cc_authenticated_avatar.dart';
+import '../../../core/widgets/cc_button.dart';
 import '../../../core/widgets/cc_card.dart';
+import '../../../core/widgets/cc_status_chip.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../data/user_profile_service.dart';
+import '../models/public_user_profile.dart';
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({required this.session, super.key});
+  const ProfilePage({
+    required this.session,
+    required this.userProfileService,
+    super.key,
+  });
 
   final SessionController session;
+  final UserProfileService userProfileService;
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -25,11 +34,27 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _isUploading = false;
   String? _uploadError;
   String? _uploadSuccess;
+  PublicUserProfile? _publicProfile;
 
   @override
   void initState() {
     super.initState();
     widget.session.addListener(_onSessionChanged);
+    _loadPublicProfile();
+  }
+
+  Future<void> _loadPublicProfile() async {
+    final userId = widget.session.user?.userId;
+    if (userId == null) return;
+    try {
+      final profile = await widget.userProfileService.getPublicProfile(userId);
+      if (mounted) setState(() => _publicProfile = profile);
+    } on ApiException {
+      // Session account details remain available even if the public
+      // profile section cannot be loaded.
+    } on FormatException {
+      //
+    }
   }
 
   @override
@@ -239,6 +264,10 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
             ),
             const SizedBox(height: 20),
+            if (_publicProfile != null) ...[
+              _buildAboutCard(context, _publicProfile!),
+              const SizedBox(height: 20),
+            ],
             CcCard(
               padding: const EdgeInsets.all(24),
               child: Column(
@@ -354,6 +383,107 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildAboutCard(BuildContext context, PublicUserProfile profile) {
+    final hasDetails =
+        profile.degreeProgram != null ||
+        profile.semester != null ||
+        profile.graduationYear != null ||
+        profile.bio != null ||
+        profile.skills.isNotEmpty;
+    return CcCard(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'About',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              CcButton(
+                label: 'Edit profile',
+                style: CcButtonStyle.secondary,
+                icon: Icons.edit_outlined,
+                onPressed: () => context.go('/profile/edit'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          if (!hasDetails)
+            Text(
+              'Add your degree program, semester, graduation year, bio, and skills so other students can find you.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            )
+          else ...[
+            Wrap(
+              spacing: 24,
+              runSpacing: 18,
+              children: [
+                if (profile.degreeProgram != null)
+                  SizedBox(
+                    width: 220,
+                    child: _AccountField(
+                      label: 'Degree program',
+                      value: profile.degreeProgram!,
+                      icon: Icons.school_outlined,
+                    ),
+                  ),
+                if (profile.semester != null)
+                  SizedBox(
+                    width: 220,
+                    child: _AccountField(
+                      label: 'Semester',
+                      value: 'Semester ${profile.semester}',
+                      icon: Icons.layers_outlined,
+                    ),
+                  ),
+                if (profile.graduationYear != null)
+                  SizedBox(
+                    width: 220,
+                    child: _AccountField(
+                      label: 'Graduation year',
+                      value: '${profile.graduationYear}',
+                      icon: Icons.event_outlined,
+                    ),
+                  ),
+              ],
+            ),
+            if (profile.bio != null) ...[
+              const SizedBox(height: 20),
+              Text(
+                profile.bio!,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            ],
+            if (profile.skills.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              Text(
+                'Skills',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final skill in profile.skills)
+                    CcStatusChip(label: skill),
+                ],
+              ),
+            ],
+          ],
+        ],
       ),
     );
   }

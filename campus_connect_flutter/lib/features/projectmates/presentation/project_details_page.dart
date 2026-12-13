@@ -496,7 +496,10 @@ class _MemberRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => context.go('/users/${member.userId}'),
+      child: Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerLow,
@@ -532,6 +535,7 @@ class _MemberRow extends StatelessWidget {
                 : CcStatusTone.neutral,
           ),
         ],
+      ),
       ),
     );
   }
