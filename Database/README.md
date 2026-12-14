@@ -8,9 +8,9 @@ Version-controlled SQL Server assets for the `CampusConnectDB` database.
 | Path | Purpose |
 |------|---------|
 | `Source/CampusConnectDB_Original.sql` | Genuine initial-install script (historical **v0.0.0**). Creates the database, all 26 tables, keys, indexes and the original seed set. **Preserve unchanged.** |
-| `Snapshots/CampusConnectDB_Current_2026-12-13.sql` | **Current fresh-install baseline.** Schema-only export of the verified live database on 2026-12-13: all 26 tables including `Posts.Category`, with every PK/FK/unique/check/default/index. Contains no logins, credentials or data. This is the script to use for a new development database. |
+| `Snapshots/CampusConnectDB_Current_2026-12-13.sql` | **Current fresh-install baseline.** Schema-only export of the verified live database on 2026-12-13: all 29 tables (including `Posts.Category` and the `002_Messaging` tables), with every PK/FK/unique/check/default/index. Contains no logins, credentials or data. This is the script to use for a new development database. |
 | `Seeds/ReferenceData.sql` | Idempotent reference-data inserts (1 university, 3 roles, 8 departments, 7 marketplace categories, 10 skills) with verified IDs. Never deletes or updates existing rows. |
-| `../CampusConnect.API/Database/Scripts/` | Historical migration artifacts (`001_CommunityPostCategories.sql` + rollback). Preserved unchanged for the record; see the upgrade-path warning below. |
+| `../CampusConnect.API/Database/Scripts/` | Numbered migration artifacts (`001_CommunityPostCategories.sql` + rollback, historical and preserved unchanged; `002_Messaging.sql` + rollback, applied to the development database on 2026-12-13; `003_PostImages.sql` + rollback, applied to the development database on 2026-12-13 and verified live). See the upgrade-path warning below. |
 | `Docs/MigrationLog.md` | What is known, what is unknown, and when the baseline was captured. |
 | `Docs/CurrentState.md` | Verified live-schema summary and differences from the original script. |
 
@@ -45,7 +45,9 @@ Alternative historical install: run `Source/CampusConnectDB_Original.sql` instea
 
 - `001_CommunityPostCategories` (in `CampusConnect.API/Database/Scripts/`) is preserved **as a historical artifact**. Do not edit it to make it look consistent with the current snapshot.
 - Verified facts (see `Docs/MigrationLog.md`): the `Posts.Category` column **is present** in the live database, while its companion index `IX_Posts_PostType_Category_CreatedAt` **is absent**. When/how this state arose is **unknown**; the historical upgrade path from the original script to the current schema is therefore **not fully reconstructed**.
-- The four additional departments (MED, BBA, ELIT, MATH) are verified present in the live database; their provenance is **unknown** and no historical `002` migration has been invented for them. They are captured only in the current snapshot + seed.
+- The four additional departments (MED, BBA, ELIT, MATH) are verified present in the live database; their provenance is **unknown** and no historical migration has been invented for them. They are captured only in the current snapshot + seed. (Number `002` was later used for the unrelated `002_Messaging` migration; it does not cover the departments.)
+- `002_Messaging` adds `Conversations`, `ConversationParticipants` and `Messages` (see `Docs/MigrationLog.md`). Its rollback drops all three tables and therefore **all message data** — treat it as destructive. Existing databases at the 26-table baseline must apply `002_Messaging.sql` explicitly before deploying the messaging API.
+- `003_PostImages` adds nullable `Posts.ImageUrl` for optional Community post images (see `Docs/MigrationLog.md`), applied to the development database on 2026-12-13. Other existing databases must apply it explicitly before deploying the post-image API version.
 - **Existing databases:** do not blindly replay historical scripts. Always inspect the target database's actual state (tables/columns/indexes) and reconcile deliberately — e.g., add `Posts.Category` only if missing, and decide explicitly whether the filtered category index is wanted.
 
 ## Rule for all future schema changes

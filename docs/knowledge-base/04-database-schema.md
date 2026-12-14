@@ -10,10 +10,11 @@ Database: SQL Server. Database name expected by scripts: `CampusConnectDB`. Conn
   - `001_CommunityPostCategories.sql` (forward): selects `CampusConnectDB`, guards on `dbo.Posts`, `dbo.PostLikes`, `dbo.PostComments`, `dbo.ContentReports` existence, adds nullable `Posts.Category nvarchar(20)`, creates filtered index `IX_Posts_PostType_Category_CreatedAt` on `(PostType, Category, CreatedAt DESC) WHERE IsDeleted=0 AND IsHidden=0`.
   - `001_CommunityPostCategories.rollback.sql`: drops that index only; intentionally leaves the nullable `Category` column.
 - Neither script has been verified against or applied to a live database (UNKNOWN). A prior execution reportedly failed with "Required table dbo.Posts does not exist" (cause unconfirmed).
+- `002_Messaging.sql` (forward) + `002_Messaging.rollback.sql` under `CampusConnect.API/Database/Scripts/`: creates `Conversations`, `ConversationParticipants`, and `Messages` in one transaction (rollback drops all three, destructively). Applied to the development database on 2026-12-13 and verified live; the current baseline is 29 tables. See `Database/Docs/MigrationLog.md` and `Database/Docs/CurrentState.md` for the authoritative current state.
 
 ## Tables (from the external initial-install script; listed in HANDOVER.md, not independently verified against a live DB)
 
-`Universities`, `Departments`, `Roles`, `Users`, `UserRoles`, `StudentProfiles`, `Posts`, `PostComments`, `PostLikes`, `ContentReports`, `PostAttachments`, `Complaints`, `ComplaintHistory`, `ComplaintResponses`, `ComplaintAttachments`, `MarketplaceCategories`, `MarketplaceListings`, `ListingImages`, `Skills`, `StudentSkills`, `Projects`, `ProjectRequiredSkills`, `ProjectApplications`, `ProjectMembers`, `Notifications`, `AuditLogs`.
+`Universities`, `Departments`, `Roles`, `Users`, `UserRoles`, `StudentProfiles`, `Posts`, `PostComments`, `PostLikes`, `ContentReports`, `PostAttachments`, `Complaints`, `ComplaintHistory`, `ComplaintResponses`, `ComplaintAttachments`, `MarketplaceCategories`, `MarketplaceListings`, `ListingImages`, `Skills`, `StudentSkills`, `Projects`, `ProjectRequiredSkills`, `ProjectApplications`, `ProjectMembers`, `Notifications`, `AuditLogs`, `Conversations`, `ConversationParticipants`, `Messages` (last three from migration `002_Messaging`, 2026-12-13).
 
 ## Entity -> table mapping and key columns (VERIFIED from EF entities + `OnModelCreating`)
 
@@ -44,6 +45,9 @@ Database: SQL Server. Database name expected by scripts: `CampusConnectDB`. Conn
 | `ProjectApplication` | `ApplicationID`, `ProjectID`, `ApplicantUserID`, `ApplicationMessage` (max 1000), `ApplicationStatus` (max 12, default `Pending`), `AppliedAt`, `ReviewedAt`, `ReviewedByUserID` | `Project`, `ApplicantUser`, `ReviewedByUser`; `IX_ProjectApplications_Project_Status`, `UQ_ProjectApplications_Project_Applicant` |
 | `ProjectMember` | `ProjectMemberID`, `ProjectID`, `UserID`, `JoinedAt`, `MembershipRole` (max 10, default `Member`) | `Project`, `User`; `IX_ProjectMembers_ProjectID`, `UQ_ProjectMembers_Project_User` |
 | `Notification` | `NotificationID`, `UserID`, `Title` (max 150), `Message` (max 1000), `NotificationType` (max 40), `ReferenceID`, `IsRead`, `CreatedAt` | `User`; `IX_Notifications_User_Read_CreatedAt` |
+| `Conversation` | `ConversationID`, `Participant1UserID`, `Participant2UserID`, `UniversityID`, `CreatedAt`, `LastActivityAt` | `Participant1User`/`Participant2User` (composite FKs to `Users(UserID, UniversityID)`), `University`; `UQ_Conversations_Participants`, `CK_Conversations_Participants` (`Participant1UserID < Participant2UserID`) |
+| `ConversationParticipant` | `ConversationParticipantID`, `ConversationID`, `UserID`, `LastReadMessageID` (default 0), `CreatedAt` | `Conversation`, `User`; `UQ_ConversationParticipants_Conversation_User`, `IX_ConversationParticipants_User_Conversation` |
+| `Message` | `MessageID`, `ConversationID`, `SenderUserID`, `Content` (max 2000), `CreatedAt` | `Conversation`, `SenderUser`; `IX_Messages_Conversation_MessageID` |
 | `AuditLog` | `AuditLogID`, `UserID`, `Action` (max 100), `EntityName` (max 100), `EntityID`, `OldValues`, `NewValues`, `IPAddress` (max 45), `CreatedAt` | `User`; `IX_AuditLogs_Entity` |
 
 ## Known schema/API differences (VERIFIED from entities vs. DTOs/controllers)

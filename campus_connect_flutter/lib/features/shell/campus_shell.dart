@@ -7,12 +7,14 @@ import '../../core/theme/theme_controller.dart';
 import '../../core/widgets/cc_authenticated_avatar.dart';
 import '../../core/widgets/cc_feedback.dart';
 import '../auth/presentation/session_controller.dart';
+import '../notifications/data/notification_service.dart';
 import 'navigation_sidebar.dart';
 
 class CampusShell extends StatefulWidget {
   const CampusShell({
     required this.session,
     required this.themeController,
+    required this.notificationService,
     required this.path,
     required this.isAdministrator,
     required this.child,
@@ -21,6 +23,7 @@ class CampusShell extends StatefulWidget {
 
   final SessionController session;
   final ThemeController themeController;
+  final NotificationService notificationService;
   final String path;
   final bool isAdministrator;
   final Widget child;
@@ -31,6 +34,34 @@ class CampusShell extends StatefulWidget {
 
 class _CampusShellState extends State<CampusShell> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+  int _unreadCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUnreadCount();
+  }
+
+  @override
+  void didUpdateWidget(covariant CampusShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.path != widget.path ||
+        oldWidget.session.notificationVersion !=
+            widget.session.notificationVersion) {
+      _loadUnreadCount();
+    }
+  }
+
+  Future<void> _loadUnreadCount() async {
+    try {
+      final count = await widget.notificationService.getUnreadCount();
+      if (mounted) setState(() => _unreadCount = count);
+    } on ApiException {
+      //
+    } on FormatException {
+      //
+    }
+  }
 
   String get _pageTitle {
     return switch (widget.path) {
@@ -56,6 +87,9 @@ class _CampusShellState extends State<CampusShell> {
         'Project Details',
       '/profile' => 'My Profile',
       '/profile/edit' => 'Edit Profile',
+      '/messages' => 'Messages',
+      _ when widget.path.startsWith('/messages/') => 'Messages',
+      '/notifications' => 'Notifications',
       _ when widget.path.startsWith('/users/') => 'Student Profile',
       '/settings' => 'Settings',
       '/admin/registrations' => 'Pending Registrations',
@@ -120,6 +154,8 @@ class _CampusShellState extends State<CampusShell> {
                   profileImageVersion: widget.session.profileImageVersion,
                   isMobile: !isDesktop,
                   isDark: widget.themeController.isDark,
+                  unreadCount: _unreadCount,
+                  onNotificationsPressed: () => _navigate('/notifications'),
                   onMenuPressed: () => _scaffoldKey.currentState?.openDrawer(),
                   onNavigate: _navigate,
                   onToggleTheme: widget.themeController.toggle,
@@ -177,6 +213,8 @@ class _WorkspaceHeader extends StatelessWidget {
     required this.profileImageVersion,
     required this.isMobile,
     required this.isDark,
+    required this.unreadCount,
+    required this.onNotificationsPressed,
     required this.onMenuPressed,
     required this.onNavigate,
     required this.onToggleTheme,
@@ -191,6 +229,8 @@ class _WorkspaceHeader extends StatelessWidget {
   final int profileImageVersion;
   final bool isMobile;
   final bool isDark;
+  final int unreadCount;
+  final VoidCallback onNotificationsPressed;
   final VoidCallback onMenuPressed;
   final ValueChanged<String> onNavigate;
   final VoidCallback onToggleTheme;
@@ -228,15 +268,13 @@ class _WorkspaceHeader extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Notifications are not available yet',
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Notifications are not available yet.'),
-                ),
-              );
-            },
-            icon: const Icon(Icons.notifications_none_outlined),
+            tooltip: 'Notifications',
+            onPressed: onNotificationsPressed,
+            icon: Badge(
+              isLabelVisible: unreadCount > 0,
+              label: Text(unreadCount > 99 ? '99+' : '$unreadCount'),
+              child: const Icon(Icons.notifications_none_outlined),
+            ),
           ),
           const SizedBox(width: 8),
           PopupMenuButton<String>(

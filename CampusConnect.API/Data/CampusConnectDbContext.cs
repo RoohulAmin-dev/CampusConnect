@@ -24,6 +24,10 @@ public partial class CampusConnectDbContext : DbContext
 
     public virtual DbSet<ContentReport> ContentReports { get; set; }
 
+    public virtual DbSet<ConversationParticipant> ConversationParticipants { get; set; }
+
+    public virtual DbSet<Conversation> Conversations { get; set; }
+
     public virtual DbSet<Department> Departments { get; set; }
 
     public virtual DbSet<ListingImage> ListingImages { get; set; }
@@ -31,6 +35,8 @@ public partial class CampusConnectDbContext : DbContext
     public virtual DbSet<MarketplaceCategory> MarketplaceCategories { get; set; }
 
     public virtual DbSet<MarketplaceListing> MarketplaceListings { get; set; }
+
+    public virtual DbSet<Message> Messages { get; set; }
 
     public virtual DbSet<Notification> Notifications { get; set; }
 
@@ -212,6 +218,61 @@ public partial class CampusConnectDbContext : DbContext
                 .HasConstraintName("FK_ContentReports_Reviewer");
         });
 
+        modelBuilder.Entity<ConversationParticipant>(entity =>
+        {
+            entity.HasKey(e => e.ConversationParticipantID);
+
+            entity.HasIndex(e => new { e.ConversationID, e.UserID }, "UQ_ConversationParticipants_Conversation_User").IsUnique();
+
+            entity.HasIndex(e => new { e.UserID, e.ConversationID }, "IX_ConversationParticipants_User_Conversation");
+
+            entity.Property(e => e.CreatedAt)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_ConversationParticipants_CreatedAt");
+            entity.Property(e => e.LastReadMessageID).HasDefaultValue(0L, "DF_ConversationParticipants_LastReadMessageID");
+
+            entity.HasOne(d => d.Conversation).WithMany(p => p.Participants)
+                .HasForeignKey(d => d.ConversationID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ConversationParticipants_Conversations");
+
+            entity.HasOne(d => d.User).WithMany(p => p.ConversationParticipants)
+                .HasForeignKey(d => d.UserID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ConversationParticipants_Users");
+        });
+
+        modelBuilder.Entity<Conversation>(entity =>
+        {
+            entity.HasKey(e => e.ConversationID);
+
+            entity.HasIndex(e => new { e.Participant1UserID, e.Participant2UserID }, "UQ_Conversations_Participants").IsUnique();
+
+            entity.Property(e => e.CreatedAt)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_Conversations_CreatedAt");
+            entity.Property(e => e.LastActivityAt)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_Conversations_LastActivityAt");
+
+            entity.HasOne(d => d.Participant1User).WithMany(p => p.ConversationParticipant1Users)
+                .HasPrincipalKey(p => new { p.UserID, p.UniversityID })
+                .HasForeignKey(d => new { d.Participant1UserID, d.UniversityID })
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Conversations_Participant1_Users");
+
+            entity.HasOne(d => d.Participant2User).WithMany(p => p.ConversationParticipant2Users)
+                .HasPrincipalKey(p => new { p.UserID, p.UniversityID })
+                .HasForeignKey(d => new { d.Participant2UserID, d.UniversityID })
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Conversations_Participant2_Users");
+
+            entity.HasOne(d => d.University).WithMany(p => p.Conversations)
+                .HasForeignKey(d => d.UniversityID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Conversations_Universities");
+        });
+
         modelBuilder.Entity<Department>(entity =>
         {
             entity.HasIndex(e => new { e.DepartmentID, e.UniversityID }, "UQ_Departments_ID_University").IsUnique();
@@ -286,6 +347,28 @@ public partial class CampusConnectDbContext : DbContext
                 .HasConstraintName("FK_MarketplaceListings_Users");
         });
 
+        modelBuilder.Entity<Message>(entity =>
+        {
+            entity.HasKey(e => e.MessageID);
+
+            entity.HasIndex(e => new { e.ConversationID, e.MessageID }, "IX_Messages_Conversation_MessageID");
+
+            entity.Property(e => e.Content).HasMaxLength(2000);
+            entity.Property(e => e.CreatedAt)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_Messages_CreatedAt");
+
+            entity.HasOne(d => d.Conversation).WithMany(p => p.Messages)
+                .HasForeignKey(d => d.ConversationID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Messages_Conversations");
+
+            entity.HasOne(d => d.SenderUser).WithMany(p => p.SentMessages)
+                .HasForeignKey(d => d.SenderUserID)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Messages_Users");
+        });
+
         modelBuilder.Entity<Notification>(entity =>
         {
             entity.HasIndex(e => new { e.UserID, e.IsRead, e.CreatedAt }, "IX_Notifications_User_Read_CreatedAt").IsDescending(false, false, true);
@@ -315,6 +398,7 @@ public partial class CampusConnectDbContext : DbContext
                 .HasMaxLength(20)
                 .HasDefaultValue("Community", "DF_Posts_PostType");
             entity.Property(e => e.Title).HasMaxLength(200);
+            entity.Property(e => e.ImageUrl).HasMaxLength(500);
             entity.Property(e => e.UpdatedAt).HasPrecision(0);
 
             entity.HasOne(d => d.User).WithMany(p => p.Posts)

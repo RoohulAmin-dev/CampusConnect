@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../../core/network/api_client.dart';
 import '../models/community_comment.dart';
 import '../models/community_post.dart';
@@ -33,6 +35,38 @@ class CommunityService {
     } on FormatException catch (exception) {
       throw ApiException(message: exception.message);
     }
+  }
+
+  Future<CommunityPost> uploadPostImage(
+    int postId, {
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    final response = await apiClient.postMultipart(
+      'api/community/posts/$postId/image',
+      fieldName: 'File',
+      bytes: bytes,
+      fileName: fileName,
+      authenticated: true,
+    );
+    try {
+      return CommunityPost.fromJson(response);
+    } on FormatException catch (exception) {
+      throw ApiException(message: exception.message);
+    }
+  }
+
+  Future<Uint8List> getPostImageBytes(String imageUrl) {
+    final uri = Uri.tryParse(imageUrl);
+    if (uri == null ||
+        uri.hasScheme ||
+        uri.hasAuthority ||
+        !uri.path.startsWith('/api/community/')) {
+      throw const ApiException(
+        message: 'The server returned an invalid community post image URL.',
+      );
+    }
+    return apiClient.getBytes(imageUrl, authenticated: true);
   }
 
   Future<CommunityPostEngagement> setLiked(

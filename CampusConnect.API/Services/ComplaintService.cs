@@ -33,10 +33,14 @@ public sealed class ComplaintService
     ];
 
     private readonly CampusConnectDbContext _dbContext;
+    private readonly NotificationService _notificationService;
 
-    public ComplaintService(CampusConnectDbContext dbContext)
+    public ComplaintService(
+        CampusConnectDbContext dbContext,
+        NotificationService notificationService)
     {
         _dbContext = dbContext;
+        _notificationService = notificationService;
     }
 
     public async Task<ComplaintSubmissionResult> SubmitComplaintAsync(
@@ -269,6 +273,14 @@ public sealed class ComplaintService
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
+        await _notificationService.CreateNotificationAsync(
+            complaint.UserID,
+            NotificationTypes.ComplaintUpdate,
+            "Complaint status updated",
+            $"Your complaint status changed from {previousStatus} to {complaint.Status}.",
+            complaint.ComplaintID,
+            cancellationToken);
+
         return new(
             new ComplaintStatusUpdateDto(
                 complaint.ComplaintID,
@@ -305,7 +317,7 @@ public sealed class ComplaintService
         var complaint = await _dbContext.Complaints
             .AsNoTracking()
             .Where(item => item.ComplaintID == complaintId)
-            .Select(item => new { item.ComplaintID, item.DepartmentID })
+            .Select(item => new { item.ComplaintID, item.UserID, item.DepartmentID })
             .SingleOrDefaultAsync(cancellationToken);
 
         if (complaint is null)
@@ -327,6 +339,14 @@ public sealed class ComplaintService
 
         _dbContext.ComplaintResponses.Add(response);
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        await _notificationService.CreateNotificationAsync(
+            complaint.UserID,
+            NotificationTypes.ComplaintUpdate,
+            "New official response",
+            "An official response was added to your complaint.",
+            complaint.ComplaintID,
+            cancellationToken);
 
         return new(
             new OfficialComplaintResponseDto(

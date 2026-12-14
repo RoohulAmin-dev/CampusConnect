@@ -3,9 +3,19 @@
   Generated: 2026-12-13
   Method: Read-only SMO scripting (SQL Server PowerShell) against the verified
           development database CampusConnectDB. Schema only - no data.
-  Scope: All 26 tables with columns, identity properties, defaults, primary
+  Scope: All 29 tables with columns, identity properties, defaults, primary
          keys, unique constraints, check constraints, indexes and foreign
          keys (composite keys and constraint names preserved).
+         Updated 2026-12-13 after migration 002_Messaging (Conversations,
+         ConversationParticipants, Messages) was applied to the development
+         database; new-table sections were scripted via SMO in the same
+         style and re-verified against the live catalog (29 tables, 29 PKs,
+         46 FKs, 19 unique, 33 checks, 47 defaults, 15 plain indexes,
+         28 identity columns, 191 columns).
+         Also includes Posts.ImageUrl from migration 003_PostImages
+         (2026-12-13), applied to the development database and verified
+         live (COL_LENGTH = 500; 192 columns total). Other databases must
+         apply 003 explicitly before using the post-image API version.
   Notes:
   - Includes Posts.Category (present in the live database).
   - Intentionally does NOT include IX_Posts_PostType_Category_CreatedAt:
@@ -207,6 +217,64 @@ ALTER TABLE [dbo].[ContentReports] ADD  CONSTRAINT [DF_ContentReports_Status]  D
 GO
 ALTER TABLE [dbo].[ContentReports] ADD  CONSTRAINT [DF_ContentReports_CreatedAt]  DEFAULT (sysutcdatetime()) FOR [CreatedAt]
 GO
+CREATE TABLE [dbo].[ConversationParticipants](
+	[ConversationParticipantID] [bigint] IDENTITY(1,1) NOT NULL,
+	[ConversationID] [bigint] NOT NULL,
+	[UserID] [bigint] NOT NULL,
+	[LastReadMessageID] [bigint] NOT NULL,
+	[CreatedAt] [datetime2](0) NOT NULL
+) ON [PRIMARY]
+
+GO
+ALTER TABLE [dbo].[ConversationParticipants] ADD  CONSTRAINT [PK_ConversationParticipants] PRIMARY KEY CLUSTERED 
+(
+	[ConversationParticipantID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+ALTER TABLE [dbo].[ConversationParticipants] ADD  CONSTRAINT [UQ_ConversationParticipants_Conversation_User] UNIQUE NONCLUSTERED 
+(
+	[ConversationID] ASC,
+	[UserID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+ALTER TABLE [dbo].[ConversationParticipants] ADD  CONSTRAINT [DF_ConversationParticipants_LastReadMessageID]  DEFAULT ((0)) FOR [LastReadMessageID]
+GO
+ALTER TABLE [dbo].[ConversationParticipants] ADD  CONSTRAINT [DF_ConversationParticipants_CreatedAt]  DEFAULT (sysutcdatetime()) FOR [CreatedAt]
+GO
+CREATE NONCLUSTERED INDEX [IX_ConversationParticipants_User_Conversation] ON [dbo].[ConversationParticipants]
+(
+	[UserID] ASC,
+	[ConversationID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+CREATE TABLE [dbo].[Conversations](
+	[ConversationID] [bigint] IDENTITY(1,1) NOT NULL,
+	[Participant1UserID] [bigint] NOT NULL,
+	[Participant2UserID] [bigint] NOT NULL,
+	[UniversityID] [bigint] NOT NULL,
+	[CreatedAt] [datetime2](0) NOT NULL,
+	[LastActivityAt] [datetime2](0) NOT NULL
+) ON [PRIMARY]
+
+GO
+ALTER TABLE [dbo].[Conversations] ADD  CONSTRAINT [PK_Conversations] PRIMARY KEY CLUSTERED 
+(
+	[ConversationID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+ALTER TABLE [dbo].[Conversations] ADD  CONSTRAINT [UQ_Conversations_Participants] UNIQUE NONCLUSTERED 
+(
+	[Participant1UserID] ASC,
+	[Participant2UserID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+ALTER TABLE [dbo].[Conversations]  WITH CHECK ADD  CONSTRAINT [CK_Conversations_Participants] CHECK  (([Participant1UserID]<[Participant2UserID]))
+ALTER TABLE [dbo].[Conversations] CHECK CONSTRAINT [CK_Conversations_Participants]
+GO
+ALTER TABLE [dbo].[Conversations] ADD  CONSTRAINT [DF_Conversations_CreatedAt]  DEFAULT (sysutcdatetime()) FOR [CreatedAt]
+GO
+ALTER TABLE [dbo].[Conversations] ADD  CONSTRAINT [DF_Conversations_LastActivityAt]  DEFAULT (sysutcdatetime()) FOR [LastActivityAt]
+GO
 CREATE TABLE [dbo].[Departments](
 	[DepartmentID] [bigint] IDENTITY(1,1) NOT NULL,
 	[UniversityID] [bigint] NOT NULL,
@@ -328,6 +396,28 @@ CREATE NONCLUSTERED INDEX [IX_MarketplaceListings_Category_Status] ON [dbo].[Mar
 )
 INCLUDE([Title],[Price],[SellerUserID],[IsDeleted]) WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
+CREATE TABLE [dbo].[Messages](
+	[MessageID] [bigint] IDENTITY(1,1) NOT NULL,
+	[ConversationID] [bigint] NOT NULL,
+	[SenderUserID] [bigint] NOT NULL,
+	[Content] [nvarchar](2000) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL,
+	[CreatedAt] [datetime2](0) NOT NULL
+) ON [PRIMARY]
+
+GO
+ALTER TABLE [dbo].[Messages] ADD  CONSTRAINT [PK_Messages] PRIMARY KEY CLUSTERED 
+(
+	[MessageID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
+ALTER TABLE [dbo].[Messages] ADD  CONSTRAINT [DF_Messages_CreatedAt]  DEFAULT (sysutcdatetime()) FOR [CreatedAt]
+GO
+CREATE NONCLUSTERED INDEX [IX_Messages_Conversation_MessageID] ON [dbo].[Messages]
+(
+	[ConversationID] ASC,
+	[MessageID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+GO
 CREATE TABLE [dbo].[Notifications](
 	[NotificationID] [bigint] IDENTITY(1,1) NOT NULL,
 	[UserID] [bigint] NOT NULL,
@@ -440,7 +530,8 @@ CREATE TABLE [dbo].[Posts](
 	[UpdatedAt] [datetime2](0) NULL,
 	[IsDeleted] [bit] NOT NULL,
 	[IsHidden] [bit] NOT NULL,
-	[Category] [nvarchar](20) COLLATE SQL_Latin1_General_CP1_CI_AS NULL
+	[Category] [nvarchar](20) COLLATE SQL_Latin1_General_CP1_CI_AS NULL,
+	[ImageUrl] [nvarchar](500) COLLATE SQL_Latin1_General_CP1_CI_AS NULL
 ) ON [PRIMARY]
 
 GO
@@ -847,6 +938,26 @@ ALTER TABLE [dbo].[ContentReports]  WITH CHECK ADD  CONSTRAINT [FK_ContentReport
 REFERENCES [dbo].[Users] ([UserID])
 ALTER TABLE [dbo].[ContentReports] CHECK CONSTRAINT [FK_ContentReports_Reviewer]
 GO
+ALTER TABLE [dbo].[ConversationParticipants]  WITH CHECK ADD  CONSTRAINT [FK_ConversationParticipants_Conversations] FOREIGN KEY([ConversationID])
+REFERENCES [dbo].[Conversations] ([ConversationID])
+ALTER TABLE [dbo].[ConversationParticipants] CHECK CONSTRAINT [FK_ConversationParticipants_Conversations]
+GO
+ALTER TABLE [dbo].[ConversationParticipants]  WITH CHECK ADD  CONSTRAINT [FK_ConversationParticipants_Users] FOREIGN KEY([UserID])
+REFERENCES [dbo].[Users] ([UserID])
+ALTER TABLE [dbo].[ConversationParticipants] CHECK CONSTRAINT [FK_ConversationParticipants_Users]
+GO
+ALTER TABLE [dbo].[Conversations]  WITH CHECK ADD  CONSTRAINT [FK_Conversations_Participant1_Users] FOREIGN KEY([Participant1UserID], [UniversityID])
+REFERENCES [dbo].[Users] ([UserID], [UniversityID])
+ALTER TABLE [dbo].[Conversations] CHECK CONSTRAINT [FK_Conversations_Participant1_Users]
+GO
+ALTER TABLE [dbo].[Conversations]  WITH CHECK ADD  CONSTRAINT [FK_Conversations_Participant2_Users] FOREIGN KEY([Participant2UserID], [UniversityID])
+REFERENCES [dbo].[Users] ([UserID], [UniversityID])
+ALTER TABLE [dbo].[Conversations] CHECK CONSTRAINT [FK_Conversations_Participant2_Users]
+GO
+ALTER TABLE [dbo].[Conversations]  WITH CHECK ADD  CONSTRAINT [FK_Conversations_Universities] FOREIGN KEY([UniversityID])
+REFERENCES [dbo].[Universities] ([UniversityID])
+ALTER TABLE [dbo].[Conversations] CHECK CONSTRAINT [FK_Conversations_Universities]
+GO
 ALTER TABLE [dbo].[Departments]  WITH CHECK ADD  CONSTRAINT [FK_Departments_Universities] FOREIGN KEY([UniversityID])
 REFERENCES [dbo].[Universities] ([UniversityID])
 ALTER TABLE [dbo].[Departments] CHECK CONSTRAINT [FK_Departments_Universities]
@@ -862,6 +973,14 @@ GO
 ALTER TABLE [dbo].[MarketplaceListings]  WITH CHECK ADD  CONSTRAINT [FK_MarketplaceListings_Users] FOREIGN KEY([SellerUserID])
 REFERENCES [dbo].[Users] ([UserID])
 ALTER TABLE [dbo].[MarketplaceListings] CHECK CONSTRAINT [FK_MarketplaceListings_Users]
+GO
+ALTER TABLE [dbo].[Messages]  WITH CHECK ADD  CONSTRAINT [FK_Messages_Conversations] FOREIGN KEY([ConversationID])
+REFERENCES [dbo].[Conversations] ([ConversationID])
+ALTER TABLE [dbo].[Messages] CHECK CONSTRAINT [FK_Messages_Conversations]
+GO
+ALTER TABLE [dbo].[Messages]  WITH CHECK ADD  CONSTRAINT [FK_Messages_Users] FOREIGN KEY([SenderUserID])
+REFERENCES [dbo].[Users] ([UserID])
+ALTER TABLE [dbo].[Messages] CHECK CONSTRAINT [FK_Messages_Users]
 GO
 ALTER TABLE [dbo].[Notifications]  WITH CHECK ADD  CONSTRAINT [FK_Notifications_Users] FOREIGN KEY([UserID])
 REFERENCES [dbo].[Users] ([UserID])

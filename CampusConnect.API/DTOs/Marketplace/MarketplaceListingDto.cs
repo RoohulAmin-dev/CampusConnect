@@ -10,4 +10,5 @@ public sealed record MarketplaceListingDto(
     string CategoryName,
     string SellerName,
     DateTime CreatedAt,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt,
+    long SellerUserID = 0);

@@ -25,11 +25,13 @@ class SessionController extends ChangeNotifier {
   SessionUser? _user;
   String? _restoreError;
   int _profileImageVersion = 0;
+  int _notificationVersion = 0;
 
   SessionStatus get status => _status;
   SessionUser? get user => _user;
   String? get restoreError => _restoreError;
   int get profileImageVersion => _profileImageVersion;
+  int get notificationVersion => _notificationVersion;
   bool get isLoading => _status == SessionStatus.loading;
   bool get isSignedIn => _status == SessionStatus.signedIn;
   ApiClient get apiClient => _apiClient;
@@ -96,6 +98,11 @@ class SessionController extends ChangeNotifier {
       profileImageBytes: profileImageBytes,
       profileImageFileName: profileImageFileName,
     );
+  }
+
+  void bumpNotificationVersion() {
+    _notificationVersion++;
+    notifyListeners();
   }
 
   Future<SessionUser> uploadProfileImage({

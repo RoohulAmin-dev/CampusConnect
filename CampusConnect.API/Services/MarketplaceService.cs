@@ -110,7 +110,8 @@ public sealed class MarketplaceService
                 listing.Category.CategoryName,
                 listing.SellerUser.FullName,
                 listing.CreatedAt,
-                listing.UpdatedAt))
+                listing.UpdatedAt,
+                listing.SellerUserID))
             .ToListAsync(cancellationToken);
     }
 
@@ -197,7 +198,8 @@ public sealed class MarketplaceService
                 categoryName,
                 seller.FullName,
                 listing.CreatedAt,
-                listing.UpdatedAt),
+                listing.UpdatedAt,
+                listing.SellerUserID),
             null);
     }
 
@@ -230,7 +232,8 @@ public sealed class MarketplaceService
                 listing.Category.CategoryName,
                 listing.SellerUser.FullName,
                 listing.CreatedAt,
-                listing.UpdatedAt))
+                listing.UpdatedAt,
+                listing.SellerUserID))
             .SingleOrDefaultAsync(cancellationToken);
     }
 
@@ -352,7 +355,8 @@ public sealed class MarketplaceService
                 categoryName,
                 listingData.SellerName,
                 listing.CreatedAt,
-                listing.UpdatedAt),
+                listing.UpdatedAt,
+                listing.SellerUserID),
             null);
     }
 

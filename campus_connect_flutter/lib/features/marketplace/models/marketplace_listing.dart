@@ -11,6 +11,7 @@ class MarketplaceListing {
     this.description,
     this.updatedAt,
     this.status,
+    this.sellerUserId = 0,
   });
 
   final int id;
@@ -24,6 +25,7 @@ class MarketplaceListing {
   final DateTime createdAt;
   final DateTime? updatedAt;
   final String? status;
+  final int sellerUserId;
 
   factory MarketplaceListing.fromJson(
     Map<String, dynamic> json, {
@@ -40,6 +42,7 @@ class MarketplaceListing {
     final createdAtValue = json['createdAt'];
     final updatedAtValue = json['updatedAt'];
     final status = json['listingStatus'];
+    final sellerUserId = json['sellerUserID'] ?? 0;
     if (id is! num ||
         categoryId is! num ||
         title is! String ||
@@ -50,7 +53,8 @@ class MarketplaceListing {
         sellerName is! String ||
         createdAtValue is! String ||
         (updatedAtValue != null && updatedAtValue is! String) ||
-        (status != null && status is! String)) {
+        (status != null && status is! String) ||
+        sellerUserId is! num) {
       throw const FormatException(
         'The server returned an invalid marketplace listing.',
       );
@@ -76,6 +80,7 @@ class MarketplaceListing {
       createdAt: createdAt,
       updatedAt: updatedAt,
       status: status as String? ?? knownStatus,
+      sellerUserId: sellerUserId.toInt(),
     );
   }
 }

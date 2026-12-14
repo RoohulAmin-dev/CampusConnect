@@ -152,7 +152,7 @@ Status below reflects the source code at the time of writing — see [`docs/know
 | ProjectMates (browse, create, apply, accept/reject) | ✅ Core workflows implemented |
 | Overview dashboard | 🟡 Partially implemented (some placeholder cards) |
 | Profile & settings | 🟡 Profile picture upload/replace, public profiles, and profile editing implemented; account fields read-only |
-| Notifications | ⬜ Not implemented yet (database table exists; no service/endpoints/UI) |
+| Notifications | 🟡 Implemented for account approval/rejection and complaint updates; bell badge + notification center |
 
 \* The `Category` column is verified present in the development database; its companion filtered index is absent. Details in [`Database/Docs/MigrationLog.md`](Database/Docs/MigrationLog.md). The current snapshot has been content-verified against the live schema but has not yet been restore-tested on a fresh database.
 
@@ -162,11 +162,11 @@ Deliberately **not** included yet: in-app messaging, purchases/payments, email v
 
 Realistic next priorities, in the order the current architecture supports them:
 
-1. **Notifications** — the table is designed and indexed; needs a service, endpoints, and a notification center in the app.
-2. **Editable profile fields** — profile picture upload/replace is implemented; name/email editing is not.
-3. **Content moderation** — review queue for reported posts, completing the community trust loop.
-4. **Attachment uploads** for posts and complaint evidence — tables exist; reuse marketplace upload/validation patterns.
-5. **Restore-test the database baseline** on a fresh SQL Server instance and keep snapshot + migrations in lockstep from there.
+1. **Editable profile fields beyond the current set** — picture upload, public profiles, and bio/skills editing are implemented; name/email editing is not.
+2. **Content moderation** — review queue for reported posts, completing the community trust loop.
+3. **Attachment uploads** for posts and complaint evidence — tables exist; reuse marketplace upload/validation patterns.
+4. **Restore-test the database baseline** on a fresh SQL Server instance and keep snapshot + migrations in lockstep from there.
+5. **Marketplace/Community/ProjectMates notification events** — account and complaint events are implemented; the remaining types (`Marketplace`, `ProjectApplication`, `ProjectUpdate`, `Announcement`) are allowed by the database constraint but not yet generated.
 
 ## 🤝 Contributing
 

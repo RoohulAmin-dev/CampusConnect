@@ -8,6 +8,7 @@ import '../../../core/widgets/cc_card.dart';
 import '../../../core/widgets/cc_feedback.dart';
 import '../../../core/widgets/cc_status_chip.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../messaging/data/messaging_service.dart';
 import '../data/user_profile_service.dart';
 import '../models/public_user_profile.dart';
 
@@ -16,12 +17,14 @@ class PublicProfilePage extends StatefulWidget {
     required this.userProfileService,
     required this.session,
     required this.userId,
+    this.messagingService,
     super.key,
   });
 
   final UserProfileService userProfileService;
   final SessionController session;
   final int userId;
+  final MessagingService? messagingService;
 
   @override
   State<PublicProfilePage> createState() => _PublicProfilePageState();
@@ -30,7 +33,9 @@ class PublicProfilePage extends StatefulWidget {
 class _PublicProfilePageState extends State<PublicProfilePage> {
   PublicUserProfile? _profile;
   String? _errorMessage;
+  String? _messageErrorMessage;
   bool _isLoading = true;
+  bool _isStartingMessage = false;
 
   @override
   void initState() {
@@ -65,6 +70,34 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
       setState(() {
         _errorMessage = exception.message;
         _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _startMessage() async {
+    final messagingService = widget.messagingService;
+    if (messagingService == null || _isStartingMessage) return;
+    setState(() {
+      _isStartingMessage = true;
+      _messageErrorMessage = null;
+    });
+    try {
+      final conversation = await messagingService.startConversation(
+        widget.userId,
+      );
+      if (!mounted) return;
+      context.go('/messages/${conversation.conversationId}');
+    } on ApiException catch (exception) {
+      if (!mounted) return;
+      setState(() {
+        _messageErrorMessage = exception.message;
+        _isStartingMessage = false;
+      });
+    } on FormatException catch (exception) {
+      if (!mounted) return;
+      setState(() {
+        _messageErrorMessage = exception.message;
+        _isStartingMessage = false;
       });
     }
   }
@@ -135,9 +168,9 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
                           profile.universityName,
                           style: Theme.of(context).textTheme.bodyLarge
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                         ),
                         if (profile.departmentName != null) ...[
@@ -146,9 +179,9 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
                             profile.departmentName!,
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                           ),
                         ],
@@ -160,6 +193,21 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
                             icon: Icons.edit_outlined,
                             onPressed: () => context.go('/profile/edit'),
                           ),
+                        ] else if (widget.messagingService != null) ...[
+                          const SizedBox(height: 12),
+                          CcButton(
+                            label: _isStartingMessage ? 'Opening…' : 'Message',
+                            style: CcButtonStyle.secondary,
+                            icon: Icons.chat_bubble_outline,
+                            isLoading: _isStartingMessage,
+                            onPressed: _isStartingMessage
+                                ? null
+                                : _startMessage,
+                          ),
+                          if (_messageErrorMessage != null) ...[
+                            const SizedBox(height: 8),
+                            CcInlineError(message: _messageErrorMessage!),
+                          ],
                         ],
                       ],
                     ),
@@ -173,10 +221,7 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'About',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
+                  Text('About', style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 18),
                   Wrap(
                     spacing: 24,
@@ -213,9 +258,8 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
                     const SizedBox(height: 20),
                     Text(
                       'Skills',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 10),
                     Wrap(
@@ -281,9 +325,8 @@ class _PublicField extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   value,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w600),
                 ),
               ],
             ),

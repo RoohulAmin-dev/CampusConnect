@@ -50,6 +50,7 @@ class NavigationSidebar extends StatelessWidget {
               Icons.assignment_ind_outlined,
               '/admin/representatives',
             ),
+            _Destination('Messages', Icons.chat_bubble_outline, '/messages'),
             _Destination('My Profile', Icons.person_outline, '/profile'),
             _Destination('Settings', Icons.settings_outlined, '/settings'),
           ]
@@ -74,6 +75,11 @@ class NavigationSidebar extends StatelessWidget {
               'ProjectMates',
               Icons.groups_outlined,
               '/projectmates',
+            ),
+            const _Destination(
+              'Messages',
+              Icons.chat_bubble_outline,
+              '/messages',
             ),
             const _Destination('My Profile', Icons.person_outline, '/profile'),
             const _Destination(

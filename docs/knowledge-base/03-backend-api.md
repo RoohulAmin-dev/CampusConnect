@@ -17,6 +17,31 @@ Role strings are exact: `Student`, `DepartmentRepresentative`, `Administrator`.
 | POST | `/api/users/me/profile-image` | Any authenticated | Multipart form field `File`. Uploads or replaces the caller's own profile picture (JWT identity only). JPEG/PNG/WebP content validated server-side, max 5 MB. 200 returns the updated user profile. Errors: 400 invalid image/missing file, 404 user not found, 413 too large. |
 | GET | `/api/users/{userId}/profile-image` | Any authenticated | Returns the user's profile image bytes (`image/jpeg|png|webp`). Restricted to users in the same university as the caller. 404 if the user, university, or image is not found. |
 
+## Notifications
+
+All require authentication; the recipient is always taken from the JWT (`NameIdentifier`), never from the client. Types are limited by the database check constraint (`Announcement`, `ComplaintUpdate`, `ProjectApplication`, `ProjectUpdate`, `Marketplace`, `General`); implemented events use `General` (account approval/rejection, and new-message alerts with title `New message` and `referenceID` = conversation ID) and `ComplaintUpdate` (complaint status change/official response, `referenceID` = complaint ID). Notifications are created only after the triggering operation succeeds (status-unchanged/failed operations create none). New-message alerts are deduplicated: while an unread `New message` notification exists for the same recipient and conversation, further messages in that conversation create no additional notification.
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/notifications?skip=0&take=50` | Caller's notifications, newest first. `skip` ≥ 0, `take` 1–100 (400 otherwise). Returns `notificationID`, `title`, `message`, `notificationType`, nullable `referenceID`, `isRead`, `createdAt`. |
+| GET | `/api/notifications/unread-count` | Returns `{ count }` for the caller. |
+| PUT | `/api/notifications/{notificationId}/read` | Marks one of the caller's notifications read (idempotent). 200 returns the updated notification; 404 if not found or owned by another user. |
+| PUT | `/api/notifications/read-all` | Marks all of the caller's notifications read. 200 returns `{ updatedCount }`. |
+
+## Messages (one-to-one)
+
+All require authentication; the acting user is always taken from the JWT. A conversation is a single pair of users from the same university (stored canonically with `Participant1UserID < Participant2UserID` plus composite FKs to `Users(UserID, UniversityID)`). Both participants must be approved and active to start a conversation and to send messages. Non-participants always receive 404 (existence is never disclosed).
+
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/api/messages/conversations` | Caller's conversations, newest activity first. Each item: `conversationID`, `otherUserID`, `otherFullName`, `otherProfileImageUrl` (API path or null), `lastMessagePreview` (first 100 chars or null), `lastActivityAt`, `unreadCount`. |
+| POST | `/api/messages/conversations` | Body: `{ otherUserID }`. Retrieve-or-create: 201 with the new conversation, or 200 with the existing one (either direction returns the same conversation). Self-conversation, unavailable target, or invalid body -> 400; caller not approved/active -> 403; missing or different-university target -> 404. Returns conversation details (latest 50 messages, oldest-to-newest). |
+| GET | `/api/messages/conversations/{conversationId}?skip=0&take=50` | Conversation details for a participant: other-user fields, `lastActivityAt`, `unreadCount`, and one page of `messages` (`messageID`, `conversationID`, `senderUserID`, `content`, `createdAt`) in chronological order. `skip` ≥ 0, `take` 1–100 (400 otherwise); clients infer more history when a page returns exactly `take` items. Does **not** mark the conversation read. 404 for non-participants. |
+| POST | `/api/messages/conversations/{conversationId}/messages` | Body: `{ content }` (trimmed server-side, 1–2000 chars after trim). 201 returns the created message. Empty/over-length -> 400; sender not approved/active -> 403; either participant unavailable -> 400; non-participant -> 404. Updates `LastActivityAt` and notifies the other participant (deduplicated, see Notifications). |
+| PUT | `/api/messages/conversations/{conversationId}/read` | Marks the conversation read for the caller up to the latest message. 200 returns `{ conversationID, unreadCount }` (0 after marking). 404 for non-participants. |
+
+Unread counts are computed from `ConversationParticipants.LastReadMessageID` (messages with a higher `MessageID` are unread), never from timestamps. Requires migration `002_Messaging` (see `Database/Docs/MigrationLog.md`).
+
 ## Administrator registration approval
 
 All three require the `Administrator` role.
@@ -36,8 +61,10 @@ All routes require authentication (`[Authorize]` on controller). Write routes re
 
 | Method | Path | Summary |
 |---|---|---|
-| GET | `/api/community/posts?category=...` | Optional `category`: `Announcements`, `StudyGroups`, `CampusLife`. Returns post `id`, nullable `title`/`category`, `content`, `authorName`, `createdAt`, `likeCount`, `commentCount`, `isLikedByCurrentUser`. Scoped to the user's university; excludes deleted/hidden posts. |
+| GET | `/api/community/posts?category=...` | Optional `category`: `Announcements`, `StudyGroups`, `CampusLife`. Returns post `id`, nullable `title`/`category`, `content`, `authorName`, `createdAt`, `likeCount`, `commentCount`, `isLikedByCurrentUser`, `authorUserID`, nullable `imageUrl` (API path or null). Scoped to the user's university; excludes deleted/hidden posts. |
 | POST | `/api/community/posts` | Student. JSON: `content` (max 3000), `category` (required regex `Announcements\|StudyGroups\|CampusLife`, default `CampusLife`). Returns created post. 201. |
+| POST | `/api/community/posts/{postId}/image` | Student (post owner only). Multipart `File`: one optional JPEG/PNG/WebP image ≤ 5 MB, structurally validated; replaces any previous post image. Returns the updated post. 400 invalid/missing image, 404 post not found/not owned, 413 too large. Requires migration `003_PostImages` (`Posts.ImageUrl`). |
+| GET | `/api/community/posts/{postId}/image` | Any authenticated. Returns the post image bytes (`image/jpeg|png|webp`). Same-university, visible Community posts only; 404 otherwise or when the post has no image. |
 | PUT | `/api/community/posts/{postId}/likes` | Student; no body. Sets current user's like. Returns `postID`, `likeCount`, `commentCount`, `isLikedByCurrentUser`. Serializable transaction. |
 | DELETE | `/api/community/posts/{postId}/likes` | Student; no body. Removes like. Same response shape. |
 | GET | `/api/community/posts/{postId}/comments?skip=0&take=50` | Any authenticated. `take` 1-100. Returns comment `id`, `authorName`, `commentText`, `createdAt`, `updatedAt`. |

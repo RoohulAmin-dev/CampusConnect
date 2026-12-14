@@ -8,6 +8,7 @@ import '../../../core/widgets/cc_button.dart';
 import '../../../core/widgets/cc_card.dart';
 import '../../../core/widgets/cc_feedback.dart';
 import '../../../core/widgets/cc_status_chip.dart';
+import '../../messaging/data/messaging_service.dart';
 import '../data/marketplace_service.dart';
 import '../data/marketplace_values.dart';
 import '../models/marketplace_listing.dart';
@@ -18,11 +19,15 @@ class ListingDetailsPage extends StatefulWidget {
   const ListingDetailsPage({
     required this.marketplaceService,
     required this.listingId,
+    this.messagingService,
+    this.currentUserId,
     super.key,
   });
 
   final MarketplaceService marketplaceService;
   final int listingId;
+  final MessagingService? messagingService;
+  final int? currentUserId;
 
   @override
   State<ListingDetailsPage> createState() => _ListingDetailsPageState();
@@ -33,7 +38,9 @@ class _ListingDetailsPageState extends State<ListingDetailsPage> {
   List<MarketplaceListingImage> _images = const [];
   String? _errorMessage;
   String? _imageError;
+  String? _messageError;
   bool _isLoading = true;
+  bool _isStartingMessage = false;
 
   @override
   void initState() {
@@ -75,6 +82,34 @@ class _ListingDetailsPageState extends State<ListingDetailsPage> {
       setState(() {
         _errorMessage = exception.message;
         _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _messageSeller(MarketplaceListing listing) async {
+    final messagingService = widget.messagingService;
+    if (messagingService == null || _isStartingMessage) return;
+    setState(() {
+      _isStartingMessage = true;
+      _messageError = null;
+    });
+    try {
+      final conversation = await messagingService.startConversation(
+        listing.sellerUserId,
+      );
+      if (!mounted) return;
+      context.go('/messages/${conversation.conversationId}');
+    } on ApiException catch (exception) {
+      if (!mounted) return;
+      setState(() {
+        _messageError = exception.message;
+        _isStartingMessage = false;
+      });
+    } on FormatException catch (exception) {
+      if (!mounted) return;
+      setState(() {
+        _messageError = exception.message;
+        _isStartingMessage = false;
       });
     }
   }
@@ -313,10 +348,14 @@ class _ListingDetailsPageState extends State<ListingDetailsPage> {
   }
 
   Widget _buildSeller(BuildContext context, MarketplaceListing listing) {
+    final canMessage =
+        widget.messagingService != null &&
+        listing.sellerUserId != 0 &&
+        listing.sellerUserId != widget.currentUserId;
     return CcCard(
       padding: const EdgeInsets.all(20),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'Seller',
@@ -340,6 +379,23 @@ class _ListingDetailsPageState extends State<ListingDetailsPage> {
               ),
             ],
           ),
+          if (canMessage) ...[
+            const SizedBox(height: 16),
+            if (_messageError != null) ...[
+              CcInlineError(message: _messageError!),
+              const SizedBox(height: 10),
+            ],
+            CcButton(
+              label: _isStartingMessage ? 'Opening…' : 'Message seller',
+              icon: Icons.chat_bubble_outline,
+              style: CcButtonStyle.secondary,
+              isLoading: _isStartingMessage,
+              expand: true,
+              onPressed: _isStartingMessage
+                  ? null
+                  : () => _messageSeller(listing),
+            ),
+          ],
         ],
       ),
     );

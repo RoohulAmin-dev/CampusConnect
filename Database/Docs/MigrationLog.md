@@ -74,6 +74,44 @@ nothing here invents dates, authors or steps that cannot be evidenced.
   must be reconciled state-aware (inspect actual objects first) rather than by
   replaying history blindly. See `Database/README.md`.
 
+## Messaging — migration `002` (2026-12-13)
+
+- **Scripts:** `CampusConnect.API/Database/Scripts/002_Messaging.sql` and
+  `002_Messaging.rollback.sql`
+- **Intended effect:** create `Conversations` (canonical ordered participant pair
+  `CK_Conversations_Participants`, `UQ_Conversations_Participants`, composite FKs
+  `(ParticipantXUserID, UniversityID) → Users(UserID, UniversityID)` enforcing the
+  same-university rule), `ConversationParticipants` (`LastReadMessageID` default 0
+  for unread counting, `IX_ConversationParticipants_User_Conversation`), and
+  `Messages` (`Content nvarchar(2000)`, `IX_Messages_Conversation_MessageID`).
+  The rollback drops `Messages`, `ConversationParticipants`, `Conversations` in FK
+  order and is destructive (all message data is lost).
+- **Application status (2026-12-13):** applied to the development database
+  `CampusConnectDB` on `DESKTOP-P5SQU18` via `sqlcmd`; verified live: 29 tables,
+  29 PKs, 46 FKs, 19 unique constraints, 33 check constraints, 47 defaults,
+  15 plain non-unique indexes, 28 identity columns, 191 columns. The snapshot
+  baseline was refreshed in the same change (29 `CREATE TABLE` statements).
+- **Note:** number `002` here is unrelated to the undocumented additional
+  departments above; no migration for them exists or was invented.
+
+## Community post images — migration `003` (2026-12-13)
+
+- **Scripts:** `CampusConnect.API/Database/Scripts/003_PostImages.sql` and
+  `003_PostImages.rollback.sql`
+- **Intended effect:** add nullable `dbo.Posts.ImageUrl NVARCHAR(500)` holding the
+  storage key (`community-images/<guid>.<ext>`) of a post's single optional image
+  (file kept outside `wwwroot` under `App_Data/CommunityImages`); NULL for
+  text-only posts. The rollback drops the column (discarding all references;
+  image files on disk are not deleted by the script).
+- **Application status:** applied to the development database `CampusConnectDB`
+  and verified live (`COL_LENGTH('dbo.Posts','ImageUrl') = 500`, 192 columns
+  total). End-to-end verified 2026-12-14: PNG/JPEG/WebP upload and retrieval,
+  invalid/unsupported/oversized rejection, owner-only upload, same-university
+  image serving, and replacement with old-file cleanup all pass; test data and
+  image files were removed afterwards.
+- **Snapshot:** `Database/Snapshots/CampusConnectDB_Current_2026-12-13.sql`
+  includes `Posts.ImageUrl`, matching the live database.
+
 ## Rules for future entries
 
 - Add an entry for every numbered migration: date, author, description,

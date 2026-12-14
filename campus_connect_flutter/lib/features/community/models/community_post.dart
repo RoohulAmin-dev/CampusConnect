@@ -26,6 +26,8 @@ class CommunityPost {
     this.likeCount = 0,
     this.commentCount = 0,
     this.isLikedByCurrentUser = false,
+    this.authorUserId = 0,
+    this.imageUrl,
   });
 
   final int id;
@@ -37,11 +39,14 @@ class CommunityPost {
   final int likeCount;
   final int commentCount;
   final bool isLikedByCurrentUser;
+  final int authorUserId;
+  final String? imageUrl;
 
   CommunityPost copyWith({
     int? likeCount,
     int? commentCount,
     bool? isLikedByCurrentUser,
+    String? imageUrl,
   }) {
     return CommunityPost(
       id: id,
@@ -53,6 +58,8 @@ class CommunityPost {
       likeCount: likeCount ?? this.likeCount,
       commentCount: commentCount ?? this.commentCount,
       isLikedByCurrentUser: isLikedByCurrentUser ?? this.isLikedByCurrentUser,
+      authorUserId: authorUserId,
+      imageUrl: imageUrl ?? this.imageUrl,
     );
   }
 
@@ -66,6 +73,8 @@ class CommunityPost {
     final likeCount = json['likeCount'] ?? 0;
     final commentCount = json['commentCount'] ?? 0;
     final isLikedByCurrentUser = json['isLikedByCurrentUser'] ?? false;
+    final authorUserId = json['authorUserID'] ?? 0;
+    final imageUrl = json['imageUrl'];
     if (id is! num ||
         (title != null && title is! String) ||
         content is! String ||
@@ -74,7 +83,9 @@ class CommunityPost {
         (category != null && category is! String) ||
         likeCount is! num ||
         commentCount is! num ||
-        isLikedByCurrentUser is! bool) {
+        isLikedByCurrentUser is! bool ||
+        authorUserId is! num ||
+        (imageUrl != null && imageUrl is! String)) {
       throw const FormatException(
         'The server returned an invalid community post.',
       );
@@ -97,6 +108,8 @@ class CommunityPost {
       likeCount: likeCount.toInt(),
       commentCount: commentCount.toInt(),
       isLikedByCurrentUser: isLikedByCurrentUser,
+      authorUserId: authorUserId.toInt(),
+      imageUrl: imageUrl as String?,
     );
   }
 }

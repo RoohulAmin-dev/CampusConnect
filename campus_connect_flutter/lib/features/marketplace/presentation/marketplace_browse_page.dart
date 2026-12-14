@@ -9,6 +9,7 @@ import '../../../core/widgets/cc_card.dart';
 import '../../../core/widgets/cc_feedback.dart';
 import '../../../core/widgets/cc_status_chip.dart';
 import '../../../core/widgets/cc_text_field.dart';
+import '../../messaging/data/messaging_service.dart';
 import '../data/marketplace_service.dart';
 import '../data/marketplace_values.dart';
 import '../models/marketplace_category.dart';
@@ -18,11 +19,15 @@ class MarketplaceBrowsePage extends StatefulWidget {
   const MarketplaceBrowsePage({
     required this.marketplaceService,
     required this.canManageListings,
+    this.messagingService,
+    this.currentUserId,
     super.key,
   });
 
   final MarketplaceService marketplaceService;
   final bool canManageListings;
+  final MessagingService? messagingService;
+  final int? currentUserId;
 
   @override
   State<MarketplaceBrowsePage> createState() => _MarketplaceBrowsePageState();
@@ -32,6 +37,7 @@ class _MarketplaceBrowsePageState extends State<MarketplaceBrowsePage> {
   final _searchController = TextEditingController();
   List<MarketplaceCategory> _categories = const [];
   List<MarketplaceListing> _listings = const [];
+  final Set<int> _busyMessageListingIds = {};
   int? _selectedCategoryId;
   Timer? _searchTimer;
   bool _isLoading = true;
@@ -110,6 +116,40 @@ class _MarketplaceBrowsePageState extends State<MarketplaceBrowsePage> {
     _loadListings();
   }
 
+  bool _canMessageSeller(MarketplaceListing listing) {
+    return widget.messagingService != null &&
+        listing.sellerUserId != 0 &&
+        listing.sellerUserId != widget.currentUserId;
+  }
+
+  Future<void> _messageSeller(MarketplaceListing listing) async {
+    final messagingService = widget.messagingService;
+    if (messagingService == null ||
+        _busyMessageListingIds.contains(listing.id)) {
+      return;
+    }
+    setState(() => _busyMessageListingIds.add(listing.id));
+    try {
+      final conversation = await messagingService.startConversation(
+        listing.sellerUserId,
+      );
+      if (!mounted) return;
+      context.go('/messages/${conversation.conversationId}');
+    } on ApiException catch (exception) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(exception.message)));
+      }
+    } on FormatException catch (exception) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(exception.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _busyMessageListingIds.remove(listing.id));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -177,15 +217,21 @@ class _MarketplaceBrowsePageState extends State<MarketplaceBrowsePage> {
         if (constraints.maxWidth >= 740) {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.center,
-            children: [Expanded(child: intro), actions],
+            children: [
+              Expanded(child: intro),
+              actions,
+            ],
           );
         }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [intro, if (widget.canManageListings) ...[
-            const SizedBox(height: 16),
-            actions,
-          ]],
+          children: [
+            intro,
+            if (widget.canManageListings) ...[
+              const SizedBox(height: 16),
+              actions,
+            ],
+          ],
         );
       },
     );
@@ -196,8 +242,9 @@ class _MarketplaceBrowsePageState extends State<MarketplaceBrowsePage> {
       padding: const EdgeInsets.all(16),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final categoryWidth =
-              (constraints.maxWidth * 0.34).clamp(210.0, 320.0).toDouble();
+          final categoryWidth = (constraints.maxWidth * 0.34)
+              .clamp(210.0, 320.0)
+              .toDouble();
           return Wrap(
             spacing: 14,
             runSpacing: 12,
@@ -254,17 +301,17 @@ class _MarketplaceBrowsePageState extends State<MarketplaceBrowsePage> {
     if (_listings.isEmpty) {
       return CcEmptyState(
         title: 'No listings found',
-        message: _searchController.text.trim().isEmpty &&
-                _selectedCategoryId == null
+        message:
+            _searchController.text.trim().isEmpty && _selectedCategoryId == null
             ? 'There are no available marketplace listings right now.'
             : 'Try a different search or category.',
         icon: Icons.storefront_outlined,
-        actionLabel: _searchController.text.trim().isEmpty &&
-                _selectedCategoryId == null
+        actionLabel:
+            _searchController.text.trim().isEmpty && _selectedCategoryId == null
             ? null
             : 'Clear filters',
-        onAction: _searchController.text.trim().isEmpty &&
-                _selectedCategoryId == null
+        onAction:
+            _searchController.text.trim().isEmpty && _selectedCategoryId == null
             ? null
             : () {
                 _searchController.clear();
@@ -293,7 +340,12 @@ class _MarketplaceBrowsePageState extends State<MarketplaceBrowsePage> {
                 width: cardWidth,
                 child: _MarketplaceListingCard(
                   listing: listing,
-                  onTap: () => context.go('/marketplace/listings/${listing.id}'),
+                  onTap: () =>
+                      context.go('/marketplace/listings/${listing.id}'),
+                  onMessage: _canMessageSeller(listing)
+                      ? () => _messageSeller(listing)
+                      : null,
+                  isMessaging: _busyMessageListingIds.contains(listing.id),
                 ),
               ),
           ],
@@ -304,10 +356,17 @@ class _MarketplaceBrowsePageState extends State<MarketplaceBrowsePage> {
 }
 
 class _MarketplaceListingCard extends StatelessWidget {
-  const _MarketplaceListingCard({required this.listing, required this.onTap});
+  const _MarketplaceListingCard({
+    required this.listing,
+    required this.onTap,
+    this.onMessage,
+    this.isMessaging = false,
+  });
 
   final MarketplaceListing listing;
   final VoidCallback onTap;
+  final VoidCallback? onMessage;
+  final bool isMessaging;
 
   @override
   Widget build(BuildContext context) {
@@ -393,6 +452,17 @@ class _MarketplaceListingCard extends StatelessWidget {
                     const Icon(Icons.arrow_forward, size: 18),
                   ],
                 ),
+                if (onMessage != null) ...[
+                  const SizedBox(height: 12),
+                  CcButton(
+                    label: isMessaging ? 'Opening…' : 'Message',
+                    icon: Icons.chat_bubble_outline,
+                    style: CcButtonStyle.secondary,
+                    isLoading: isMessaging,
+                    expand: true,
+                    onPressed: onMessage,
+                  ),
+                ],
               ],
             ),
           ),

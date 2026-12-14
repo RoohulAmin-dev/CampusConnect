@@ -15,6 +15,9 @@ import '../features/marketplace/presentation/create_listing_page.dart';
 import '../features/marketplace/presentation/listing_details_page.dart';
 import '../features/marketplace/presentation/marketplace_browse_page.dart';
 import '../features/marketplace/presentation/my_listings_page.dart';
+import '../features/messaging/data/messaging_service.dart';
+import '../features/messaging/presentation/conversation_page.dart';
+import '../features/messaging/presentation/inbox_page.dart';
 import '../features/projectmates/data/projectmates_service.dart';
 import '../features/projectmates/presentation/create_project_page.dart';
 import '../features/projectmates/presentation/my_teams_page.dart';
@@ -29,6 +32,8 @@ import '../features/community/presentation/community_feed_page.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/session_controller.dart';
+import '../features/notifications/data/notification_service.dart';
+import '../features/notifications/presentation/notifications_page.dart';
 import '../features/profile/data/user_profile_service.dart';
 import '../features/profile/presentation/edit_profile_page.dart';
 import '../features/profile/presentation/profile_page.dart';
@@ -46,6 +51,8 @@ GoRouter createAppRouter({
   required ProjectMatesService projectMatesService,
 }) {
   final userProfileService = UserProfileService(session.apiClient);
+  final notificationService = NotificationService(session.apiClient);
+  final messagingService = MessagingService(session.apiClient);
   return GoRouter(
     initialLocation: '/splash',
     refreshListenable: session,
@@ -120,6 +127,7 @@ GoRouter createAppRouter({
         builder: (context, state, child) => CampusShell(
           session: session,
           themeController: themeController,
+          notificationService: notificationService,
           path: state.uri.path,
           isAdministrator: session.user?.isAdministrator == true,
           child: child,
@@ -157,6 +165,8 @@ GoRouter createAppRouter({
                 communityService: communityService,
                 universityCode: user.universityCode,
                 canCreatePost: user.isStudent,
+                messagingService: messagingService,
+                currentUserId: user.userId,
               );
             },
           ),
@@ -167,11 +177,10 @@ GoRouter createAppRouter({
           ),
           GoRoute(
             path: '/complaints/submit',
-            builder: (context, state) =>
-                SubmitComplaintPage(
-                  complaintService: complaintService,
-                  sessionController: session,
-                ),
+            builder: (context, state) => SubmitComplaintPage(
+              complaintService: complaintService,
+              sessionController: session,
+            ),
           ),
           GoRoute(
             path: '/complaints/department',
@@ -191,6 +200,8 @@ GoRouter createAppRouter({
             builder: (context, state) => MarketplaceBrowsePage(
               marketplaceService: marketplaceService,
               canManageListings: session.user?.isStudent == true,
+              messagingService: messagingService,
+              currentUserId: session.user?.userId,
             ),
           ),
           GoRoute(
@@ -209,6 +220,8 @@ GoRouter createAppRouter({
               marketplaceService: marketplaceService,
               listingId:
                   int.tryParse(state.pathParameters['listingId'] ?? '') ?? 0,
+              messagingService: messagingService,
+              currentUserId: session.user?.userId,
             ),
           ),
           GoRoute(
@@ -295,15 +308,56 @@ GoRouter createAppRouter({
           GoRoute(
             path: '/users/:userId',
             builder: (context, state) {
-              final userId =
-                  int.tryParse(state.pathParameters['userId'] ?? '');
+              final userId = int.tryParse(state.pathParameters['userId'] ?? '');
               if (userId == null || session.user == null) {
                 return const Scaffold(body: CcLoadingIndicator());
               }
               return PublicProfilePage(
                 session: session,
                 userProfileService: userProfileService,
+                messagingService: messagingService,
                 userId: userId,
+              );
+            },
+          ),
+          GoRoute(
+            path: '/messages',
+            builder: (context, state) {
+              if (session.user == null) {
+                return const Scaffold(body: CcLoadingIndicator());
+              }
+              return InboxPage(
+                messagingService: messagingService,
+                session: session,
+              );
+            },
+          ),
+          GoRoute(
+            path: '/messages/:conversationId',
+            builder: (context, state) {
+              if (session.user == null) {
+                return const Scaffold(body: CcLoadingIndicator());
+              }
+              return ConversationPage(
+                messagingService: messagingService,
+                session: session,
+                conversationId:
+                    int.tryParse(
+                      state.pathParameters['conversationId'] ?? '',
+                    ) ??
+                    0,
+              );
+            },
+          ),
+          GoRoute(
+            path: '/notifications',
+            builder: (context, state) {
+              if (session.user == null) {
+                return const Scaffold(body: CcLoadingIndicator());
+              }
+              return NotificationsPage(
+                session: session,
+                notificationService: notificationService,
               );
             },
           ),
@@ -321,11 +375,10 @@ GoRouter createAppRouter({
           ),
           GoRoute(
             path: '/admin/representatives',
-            builder: (context, state) =>
-                DepartmentRepresentativeAssignmentPage(
-                  approvalService: adminApprovalService,
-                  sessionController: session,
-                ),
+            builder: (context, state) => DepartmentRepresentativeAssignmentPage(
+              approvalService: adminApprovalService,
+              sessionController: session,
+            ),
           ),
         ],
       ),

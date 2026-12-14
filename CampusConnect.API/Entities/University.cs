@@ -19,6 +19,8 @@ public partial class University
 
     public DateTime CreatedAt { get; set; }
 
+    public virtual ICollection<Conversation> Conversations { get; set; } = new List<Conversation>();
+
     public virtual ICollection<Department> Departments { get; set; } = new List<Department>();
 
     public virtual ICollection<User> Users { get; set; } = new List<User>();

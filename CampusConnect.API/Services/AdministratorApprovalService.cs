@@ -42,10 +42,14 @@ public sealed class AdministratorApprovalService
     private const string StudentRoleName = "Student";
 
     private readonly CampusConnectDbContext _dbContext;
+    private readonly NotificationService _notificationService;
 
-    public AdministratorApprovalService(CampusConnectDbContext dbContext)
+    public AdministratorApprovalService(
+        CampusConnectDbContext dbContext,
+        NotificationService notificationService)
     {
         _dbContext = dbContext;
+        _notificationService = notificationService;
     }
 
     public async Task<IReadOnlyList<PendingRegistrationDto>> GetPendingRegistrationsAsync(
@@ -154,6 +158,17 @@ public sealed class AdministratorApprovalService
         });
         await _dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        var approved = newStatus == "Approved";
+        await _notificationService.CreateNotificationAsync(
+            targetUserId,
+            NotificationTypes.General,
+            approved ? "Account approved" : "Account rejected",
+            approved
+                ? "Your CampusConnect account has been approved. You can now sign in."
+                : "Your CampusConnect account registration was not approved. Please contact your university administrator.",
+            null,
+            cancellationToken);
 
         return new RegistrationDecisionResult(
             new RegistrationDecisionDto(targetUserId, newStatus, isActive, updatedAt),

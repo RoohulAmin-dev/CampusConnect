@@ -47,6 +47,8 @@ builder.Services.AddScoped<MarketplaceService>();
 builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<AdministratorApprovalService>();
 builder.Services.AddScoped<DepartmentsService>();
+builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<MessagingService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton(jwtSettings);
 builder.Services.AddControllers();

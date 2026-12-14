@@ -43,6 +43,12 @@ public partial class User
 
     public virtual ICollection<ContentReport> ContentReportReportedByUsers { get; set; } = new List<ContentReport>();
 
+    public virtual ICollection<Conversation> ConversationParticipant1Users { get; set; } = new List<Conversation>();
+
+    public virtual ICollection<Conversation> ConversationParticipant2Users { get; set; } = new List<Conversation>();
+
+    public virtual ICollection<ConversationParticipant> ConversationParticipants { get; set; } = new List<ConversationParticipant>();
+
     public virtual ICollection<ContentReport> ContentReportReviewedByUsers { get; set; } = new List<ContentReport>();
 
     public virtual Department Department { get; set; } = null!;
@@ -64,6 +70,8 @@ public partial class User
     public virtual ICollection<ProjectMember> ProjectMembers { get; set; } = new List<ProjectMember>();
 
     public virtual ICollection<Project> Projects { get; set; } = new List<Project>();
+
+    public virtual ICollection<Message> SentMessages { get; set; } = new List<Message>();
 
     public virtual StudentProfile? StudentProfile { get; set; }
 
