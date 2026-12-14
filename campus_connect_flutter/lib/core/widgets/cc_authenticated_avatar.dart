@@ -9,6 +9,9 @@ class CcAuthenticatedAvatar extends StatefulWidget {
   const CcAuthenticatedAvatar({
     required this.name,
     this.imageUrl,
+
+  
+
     this.apiClient,
     this.size = 40,
     this.refreshToken = 0,
@@ -21,8 +24,7 @@ class CcAuthenticatedAvatar extends StatefulWidget {
   final double size;
   final int refreshToken;
 
-  @override
-  State<CcAuthenticatedAvatar> createState() => _CcAuthenticatedAvatarState();
+  @override  State<CcAuthenticatedAvatar> createState() => _CcAuthenticatedAvatarState();
 }
 
 class _CcAuthenticatedAvatarState extends State<CcAuthenticatedAvatar> {

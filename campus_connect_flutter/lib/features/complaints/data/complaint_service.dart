@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../../core/network/api_client.dart';
 import '../models/complaint.dart';
 import '../models/complaint_details.dart';
@@ -94,5 +96,37 @@ class ComplaintService {
     } on FormatException catch (exception) {
       throw ApiException(message: exception.message);
     }
+  }
+
+  Future<ComplaintAttachment> uploadEvidenceImage({
+    required int complaintId,
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    final response = await apiClient.postMultipart(
+      'api/complaints/$complaintId/evidence-image',
+      fieldName: 'File',
+      bytes: bytes,
+      fileName: fileName,
+      authenticated: true,
+    );
+    try {
+      return ComplaintAttachment.fromJson(response);
+    } on FormatException catch (exception) {
+      throw ApiException(message: exception.message);
+    }
+  }
+
+  Future<Uint8List> getEvidenceImageBytes(String imageUrl) {
+    final uri = Uri.tryParse(imageUrl);
+    if (uri == null ||
+        uri.hasScheme ||
+        uri.hasAuthority ||
+        !uri.path.startsWith('/api/complaints/')) {
+      throw const ApiException(
+        message: 'The server returned an invalid complaint evidence URL.',
+      );
+    }
+    return apiClient.getBytes(imageUrl, authenticated: true);
   }
 }

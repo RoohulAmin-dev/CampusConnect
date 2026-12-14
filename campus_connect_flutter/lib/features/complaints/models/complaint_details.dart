@@ -11,6 +11,7 @@ class ComplaintDetails {
     required this.statusHistory,
     required this.officialResponses,
     this.updatedAt,
+    this.attachments = const [],
   });
 
   final int id;
@@ -24,6 +25,7 @@ class ComplaintDetails {
   final DateTime? updatedAt;
   final List<ComplaintHistoryEntry> statusHistory;
   final List<OfficialComplaintResponse> officialResponses;
+  final List<ComplaintAttachment> attachments;
 
   factory ComplaintDetails.fromJson(Map<String, dynamic> json) {
     final id = json['complaintID'];
@@ -37,6 +39,7 @@ class ComplaintDetails {
     final updatedAtValue = json['updatedAt'];
     final statusHistoryValue = json['statusHistory'];
     final responsesValue = json['officialResponses'];
+    final attachmentsValue = json['attachments'];
     if (id is! num ||
         title is! String ||
         description is! String ||
@@ -47,7 +50,8 @@ class ComplaintDetails {
         createdAtValue is! String ||
         (updatedAtValue != null && updatedAtValue is! String) ||
         statusHistoryValue is! List ||
-        responsesValue is! List) {
+        responsesValue is! List ||
+        (attachmentsValue != null && attachmentsValue is! List)) {
       throw const FormatException(
         'The server returned invalid complaint details.',
       );
@@ -93,6 +97,59 @@ class ComplaintDetails {
           return OfficialComplaintResponse.fromJson(item);
         }),
       ),
+      attachments: attachmentsValue == null
+          ? const []
+          : List<ComplaintAttachment>.unmodifiable(
+              (attachmentsValue as List).map((item) {
+                if (item is! Map<String, dynamic>) {
+                  throw const FormatException(
+                    'The server returned invalid complaint evidence.',
+                  );
+                }
+                return ComplaintAttachment.fromJson(item);
+              }),
+            ),
+    );
+  }
+}
+
+class ComplaintAttachment {
+  const ComplaintAttachment({
+    required this.id,
+    required this.imageUrl,
+    required this.createdAt,
+    this.fileType,
+  });
+
+  final int id;
+  final String imageUrl;
+  final String? fileType;
+  final DateTime createdAt;
+
+  factory ComplaintAttachment.fromJson(Map<String, dynamic> json) {
+    final id = json['attachmentID'];
+    final imageUrl = json['imageUrl'];
+    final fileType = json['fileType'];
+    final createdAtValue = json['createdAt'];
+    if (id is! num ||
+        imageUrl is! String ||
+        (fileType != null && fileType is! String) ||
+        createdAtValue is! String) {
+      throw const FormatException(
+        'The server returned invalid complaint evidence.',
+      );
+    }
+    final createdAt = DateTime.tryParse(createdAtValue);
+    if (createdAt == null) {
+      throw const FormatException(
+        'The server returned an invalid complaint evidence date.',
+      );
+    }
+    return ComplaintAttachment(
+      id: id.toInt(),
+      imageUrl: imageUrl,
+      fileType: fileType as String?,
+      createdAt: createdAt,
     );
   }
 }

@@ -9,6 +9,9 @@ public static class NotificationTypes
 {
     public const string General = "General";
     public const string ComplaintUpdate = "ComplaintUpdate";
+    public const string ProjectApplication = "ProjectApplication";
+    public const string ProjectUpdate = "ProjectUpdate";
+    public const string Marketplace = "Marketplace";
 }
 
 public sealed class NotificationService

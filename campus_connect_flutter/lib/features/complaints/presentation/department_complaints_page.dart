@@ -9,6 +9,7 @@ import '../../../core/widgets/cc_text_field.dart';
 import '../data/complaint_service.dart';
 import '../data/complaint_values.dart';
 import '../models/department_complaint.dart';
+import 'complaint_evidence_view.dart';
 import 'complaint_presentation_helpers.dart';
 
 class DepartmentComplaintsPage extends StatefulWidget {
@@ -513,6 +514,36 @@ class _DepartmentComplaintsPageState extends State<DepartmentComplaintsPage> {
                   includeTime: true,
                 ),
               ),
+              if (complaint.attachments.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Divider(height: 1, color: Theme.of(context).dividerColor),
+                const SizedBox(height: 14),
+                Text(
+                  'Evidence Images',
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final attachment in complaint.attachments)
+                      SizedBox(
+                        key: ValueKey('department-evidence-${attachment.id}'),
+                        width: 240,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: ComplaintEvidenceView(
+                            complaintService: widget.complaintService,
+                            imageUrl: attachment.imageUrl,
+                            height: 160,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

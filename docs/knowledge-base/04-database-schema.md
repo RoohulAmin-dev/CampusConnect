@@ -54,7 +54,7 @@ Database: SQL Server. Database name expected by scripts: `CampusConnectDB`. Conn
 
 - `MarketplaceListings.ContactPhone` exists in SQL but is not exposed by the marketplace DTO/API.
 - `Post.Attachments` (`PostAttachments`) exist in SQL but are not exposed by the community API.
-- `ComplaintAttachments` exist in SQL but are not exposed by the complaints API.
+- `ComplaintAttachments` store complaint evidence images (storage key in `FileUrl`, content type in `FileType`); exposed via the complaints evidence routes. No schema change was needed for that feature.
 - `StudentSkills` table exists but no API exposes student skills.
 - `Notifications` table + `Notification` entity exist but no notification API/controller routes.
 - SQL permits `Withdrawn` application status and `Completed`/`Cancelled` project statuses; the API has no routes to set them or to withdraw an application.

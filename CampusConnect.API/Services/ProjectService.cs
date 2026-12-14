@@ -30,10 +30,14 @@ public sealed class ProjectService
     };
 
     private readonly CampusConnectDbContext _dbContext;
+    private readonly NotificationService _notificationService;
 
-    public ProjectService(CampusConnectDbContext dbContext)
+    public ProjectService(
+        CampusConnectDbContext dbContext,
+        NotificationService notificationService)
     {
         _dbContext = dbContext;
+        _notificationService = notificationService;
     }
 
     public async Task<IReadOnlyList<ProjectSkillDto>> GetSkillsAsync(
@@ -242,6 +246,7 @@ public sealed class ProjectService
             .Where(user => user.UserID == userId)
             .Select(user => new
             {
+                user.FullName,
                 user.UniversityID,
                 user.AccountStatus,
                 user.IsActive,
@@ -319,6 +324,14 @@ public sealed class ProjectService
         {
             return new(null, ProjectApplicationSubmissionError.DuplicateApplication);
         }
+
+        await _notificationService.CreateNotificationAsync(
+            project.OwnerUserID,
+            NotificationTypes.ProjectApplication,
+            "New project application",
+            $"{applicant.FullName.Trim()} applied to your project '{project.Title}'.",
+            project.ProjectID,
+            cancellationToken);
 
         return new(
             new ProjectApplicationDto(
@@ -620,9 +633,10 @@ public sealed class ProjectService
         }
 
         ProjectMember? membership = null;
+        var existingMemberUserIds = new List<long>();
         if (accept)
         {
-            var existingMemberUserIds = await _dbContext.ProjectMembers
+            existingMemberUserIds = await _dbContext.ProjectMembers
                 .AsNoTracking()
                 .Where(member => member.ProjectID == projectId)
                 .Select(member => member.UserID)
@@ -664,6 +678,37 @@ public sealed class ProjectService
         }
 
         await transaction.CommitAsync(cancellationToken);
+
+        await _notificationService.CreateNotificationAsync(
+            application.ApplicantUserID,
+            NotificationTypes.ProjectApplication,
+            accept ? "Application accepted" : "Application rejected",
+            accept
+                ? $"Your application to '{project.Title}' was accepted."
+                : $"Your application to '{project.Title}' was rejected.",
+            project.ProjectID,
+            cancellationToken);
+
+        if (accept)
+        {
+            var existingMemberIds = existingMemberUserIds
+                .Where(memberId =>
+                    memberId != application.ApplicantUserID
+                    && memberId != project.OwnerUserID)
+                .Distinct()
+                .ToList();
+
+            foreach (var memberId in existingMemberIds)
+            {
+                await _notificationService.CreateNotificationAsync(
+                    memberId,
+                    NotificationTypes.ProjectUpdate,
+                    "New team member",
+                    $"{applicant.FullName.Trim()} joined '{project.Title}'.",
+                    project.ProjectID,
+                    cancellationToken);
+            }
+        }
 
         return new(
             new ProjectApplicationDecisionDto(

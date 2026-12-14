@@ -165,6 +165,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (notification.notificationType == 'ComplaintUpdate' &&
         referenceId != null) {
       context.go('/complaints/$referenceId');
+    } else if ((notification.notificationType == 'ProjectApplication' ||
+            notification.notificationType == 'ProjectUpdate') &&
+        referenceId != null) {
+      context.go('/projectmates/projects/$referenceId');
+    } else if (notification.notificationType == 'Marketplace' &&
+        referenceId != null) {
+      context.go('/marketplace/my-listings');
     } else if (notification.notificationType == 'General' &&
         referenceId != null) {
       context.go('/messages/$referenceId');
@@ -323,9 +330,14 @@ class _NotificationTile extends StatelessWidget {
                   children: [
                     CcStatusChip(
                       label: _typeLabel(notification.notificationType),
-                      tone: notification.notificationType == 'ComplaintUpdate'
-                          ? CcStatusTone.info
-                          : CcStatusTone.neutral,
+                    tone:
+                        notification.notificationType == 'ComplaintUpdate' ||
+                            notification.notificationType ==
+                                'ProjectApplication' ||
+                            notification.notificationType == 'ProjectUpdate' ||
+                            notification.notificationType == 'Marketplace'
+                        ? CcStatusTone.info
+                        : CcStatusTone.neutral,
                     ),
                     Text(
                       _formatDateTime(notification.createdAt),
@@ -360,6 +372,9 @@ class _NotificationTile extends StatelessWidget {
   String _typeLabel(String type) {
     return switch (type) {
       'ComplaintUpdate' => 'Complaint update',
+      'ProjectApplication' => 'Project application',
+      'ProjectUpdate' => 'Project update',
+      'Marketplace' => 'Marketplace update',
       'General' => 'General',
       _ => type,
     };

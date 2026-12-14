@@ -8,6 +8,7 @@ import '../../../core/widgets/cc_feedback.dart';
 import '../../../core/widgets/cc_status_chip.dart';
 import '../data/complaint_service.dart';
 import '../models/complaint_details.dart';
+import 'complaint_evidence_view.dart';
 import 'complaint_presentation_helpers.dart';
 
 class ComplaintDetailsPage extends StatefulWidget {
@@ -133,6 +134,10 @@ class _ComplaintDetailsPageState extends State<ComplaintDetailsPage> {
             ],
           ),
         ),
+        if (details.attachments.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          _buildEvidence(context, details),
+        ],
         const SizedBox(height: 20),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -163,6 +168,42 @@ class _ComplaintDetailsPageState extends State<ComplaintDetailsPage> {
           },
         ),
       ],
+    );
+  }
+
+  Widget _buildEvidence(BuildContext context, ComplaintDetails details) {
+    return CcCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Evidence Images',
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final attachment in details.attachments)
+                SizedBox(
+                  key: ValueKey('complaint-evidence-${attachment.id}'),
+                  width: 280,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: ComplaintEvidenceView(
+                      complaintService: widget.complaintService,
+                      imageUrl: attachment.imageUrl,
+                      height: 180,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

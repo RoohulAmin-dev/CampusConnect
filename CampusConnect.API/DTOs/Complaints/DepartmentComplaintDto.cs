@@ -8,4 +8,5 @@ public sealed record DepartmentComplaintDto(
     string Category,
     string Priority,
     string Status,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    IReadOnlyList<ComplaintAttachmentDto> Attachments);

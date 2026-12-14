@@ -11,4 +11,5 @@ public sealed record ComplaintDetailsDto(
     DateTime CreatedAt,
     DateTime? UpdatedAt,
     IReadOnlyList<ComplaintStatusHistoryDto> StatusHistory,
-    IReadOnlyList<OfficialComplaintResponseDto> OfficialResponses);
+    IReadOnlyList<OfficialComplaintResponseDto> OfficialResponses,
+    IReadOnlyList<ComplaintAttachmentDto> Attachments);

@@ -34,15 +34,18 @@ public sealed class MarketplaceService
     ];
 
     private readonly CampusConnectDbContext _dbContext;
+    private readonly NotificationService _notificationService;
     private readonly ILogger<MarketplaceService> _logger;
     private readonly string _imageStoragePath;
 
     public MarketplaceService(
         CampusConnectDbContext dbContext,
+        NotificationService notificationService,
         IWebHostEnvironment hostEnvironment,
         ILogger<MarketplaceService> logger)
     {
         _dbContext = dbContext;
+        _notificationService = notificationService;
         _logger = logger;
         _imageStoragePath = Path.GetFullPath(Path.Combine(
             hostEnvironment.ContentRootPath,
@@ -388,9 +391,21 @@ public sealed class MarketplaceService
             return new(null, MarketplaceListingStatusError.NotFound);
         }
 
+        var previousStatus = listingData.Listing.ListingStatus;
         listingData.Listing.ListingStatus = request.ListingStatus;
         listingData.Listing.UpdatedAt = DateTime.UtcNow;
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        if (!string.Equals(previousStatus, request.ListingStatus, StringComparison.Ordinal))
+        {
+            await _notificationService.CreateNotificationAsync(
+                listingData.Listing.SellerUserID,
+                NotificationTypes.Marketplace,
+                "Listing status updated",
+                $"Your listing '{listingData.Listing.Title}' is now {listingData.Listing.ListingStatus}.",
+                listingData.Listing.ListingID,
+                cancellationToken);
+        }
 
         return new(
             new MarketplaceListingStatusDto(
